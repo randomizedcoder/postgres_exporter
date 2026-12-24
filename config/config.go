@@ -320,6 +320,8 @@ func (ch *Handler) ReloadAuthConfig(f string, logger *slog.Logger) error {
 		ch.observeReload(err)
 	}()
 
+	WarnIfWorldReadable(f, logger)
+
 	config, err := LoadAuthConfig(f)
 	if err != nil {
 		return err
@@ -340,6 +342,23 @@ func (ch *Handler) observeReload(err error) {
 	ch.configReloadSuccess.Set(1)
 	if ch.configReloadSeconds != nil {
 		ch.configReloadSeconds.SetToCurrentTime()
+	}
+}
+
+// WarnIfWorldReadable logs a warning when a file that carries secrets (the
+// config file with plaintext auth-module passwords, or datasource credential
+// files) is readable by group or others. Advisory only: it never blocks
+// reading the file.
+func WarnIfWorldReadable(path string, logger *slog.Logger) {
+	if path == "" || logger == nil {
+		return
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return // read errors are reported by the caller that opens the file
+	}
+	if perm := info.Mode().Perm(); perm&0o077 != 0 {
+		logger.Warn("Secret-bearing file is readable by group or others; restrict it to the exporter's user, e.g. chmod 600", "file", path, "mode", fmt.Sprintf("%04o", perm))
 	}
 }
 

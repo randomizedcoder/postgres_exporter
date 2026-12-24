@@ -1,0 +1,8 @@
+change_type: enhancement
+component: web
+note: The /-/reload endpoint is now bounded by --web.max-requests, like /metrics and /probe.
+issues: []
+subtext: |-
+  Reload requests previously bypassed the concurrency limit, allowing
+  unbounded concurrent config re-reads and YAML parses. Excess requests now
+  receive HTTP 503. SIGHUP-triggered reloads are unaffected.

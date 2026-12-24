@@ -18,6 +18,8 @@ import (
 	"net/url"
 	"os"
 	"strings"
+
+	"github.com/prometheus-community/postgres_exporter/config"
 )
 
 // An empty field falls back to the matching DATA_SOURCE_* env var. User and
@@ -70,6 +72,7 @@ func getDataSources(opts dataSourceOpts) ([]string, error) {
 		if err != nil {
 			return nil, fmt.Errorf("failed loading data source user file %s: %s", dataSourceUserFile, err.Error())
 		}
+		config.WarnIfWorldReadable(dataSourceUserFile, logger)
 		user = strings.TrimSpace(string(fileContents))
 	} else {
 		user = os.Getenv("DATA_SOURCE_USER")
@@ -81,6 +84,7 @@ func getDataSources(opts dataSourceOpts) ([]string, error) {
 		if err != nil {
 			return nil, fmt.Errorf("failed loading data source pass file %s: %s", dataSourcePassFile, err.Error())
 		}
+		config.WarnIfWorldReadable(dataSourcePassFile, logger)
 		pass = strings.TrimSpace(string(fileContents))
 	} else {
 		pass = os.Getenv("DATA_SOURCE_PASS")

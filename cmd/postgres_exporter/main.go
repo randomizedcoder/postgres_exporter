@@ -17,7 +17,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	_ "net/http/pprof"
+	"net/http/pprof"
 	"os"
 	"os/signal"
 	"sort"
@@ -56,6 +56,7 @@ var (
 	datasourceUserFile                  = kingpin.Flag("datasource.user-file", "Path to a file containing the data source user name.").Default("").String()
 	datasourcePassFile                  = kingpin.Flag("datasource.pass-file", "Path to a file containing the data source password.").Default("").String()
 	collectorFlags                      = newCollectorFlags()
+	webEnablePprof                      = kingpin.Flag("web.enable-pprof", "Enable the /debug/pprof profiling endpoints on the web listener (default: disabled).").Default("false").Bool()
 
 	longRunningTransactionsThreshold = kingpin.Flag(
 		"collector.long_running_transactions.threshold",
@@ -282,14 +283,16 @@ func (s *exporterServer) newMetricsHandler(b *bootstrap.Bootstrap) (http.Handler
 		)
 	}
 	b.Handle("/probe", b.MaxRequestsHandler(handleProbe(logger, authHandler, cfg)))
-	b.Handle("/debug/", http.DefaultServeMux)
+	if debugHandler := pprofHandler(*webEnablePprof); debugHandler != nil {
+		b.Handle("/debug/", debugHandler)
+	}
 
 	metricsHandler, err := handleMetrics(registry, runtime)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create metrics handler: %w", err)
 	}
 
-	b.HandleFunc("/-/reload", handleReload(authHandler, *configFile))
+	b.Handle("/-/reload", b.MaxRequestsHandler(handleReload(authHandler, *configFile)))
 
 	reloadSignals := make(chan os.Signal, 1)
 	reloadDone := make(chan struct{})
@@ -367,4 +370,24 @@ func parseCollectionTimeout(value string) (time.Duration, error) {
 		return 0, fmt.Errorf("invalid collection timeout %q: %w", value, err)
 	}
 	return duration, nil
+}
+
+// pprofHandler returns the standard net/http/pprof endpoints on a private
+// mux, mounted only when profiling is explicitly enabled via
+// --web.enable-pprof. A private mux (rather than http.DefaultServeMux, which
+// the pprof package's init populates) keeps the endpoints from being
+// reachable by default: /debug/pprof/cmdline discloses the process command
+// line, and the profile endpoints enable CPU burn. Profiles remain behind
+// any --web.config.file authentication either way.
+func pprofHandler(enabled bool) http.Handler {
+	if !enabled {
+		return nil
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/debug/pprof/", pprof.Index)
+	mux.HandleFunc("/debug/pprof/cmdline", pprof.Cmdline)
+	mux.HandleFunc("/debug/pprof/profile", pprof.Profile)
+	mux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
+	mux.HandleFunc("/debug/pprof/trace", pprof.Trace)
+	return mux
 }
