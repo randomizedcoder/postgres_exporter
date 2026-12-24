@@ -69,8 +69,8 @@ Status legend: ◻ planned · 🔀 surgery (extracting hunks) · ✅ local gates
 | 9 | `security/r4-rc-script-sslmode` | R4 | `postgres_exporter.rc`, `.chloggen/rc-script-sslmode.yaml` | master | 🔁 open | #9 |
 | 10 | `security/r7-quickstart-sslmode` | R7 | `README.md` (R7 hunks), `docs/docker.md`, `docs/getting-started.md` | master | 🔁 open | #10 |
 | 11 | `security/r1-bounded-dials` (renamed from `security/r1-probe-timeout-ctx-dial`) | R1a+R1b | `probe.go`, `filter.go`, `collector/collector.go`, `collector/instance.go`, `exporter/server.go`, `exporter/postgres_exporter.go` (R1a hunks), `scrape_context_test.go`, `.chloggen/probe-request-timeout.yaml`, R1b's revision of `connecting.md` + chloggen wording | stacked on #8 | 🔁 open | #16 |
-| 12 | `security/operator-security-docs` | docs | `docs/security.md`, `docs/README.md`, `docs/configuration.md` drift fix (content of `0627fff` minus `security/README.md`) | stacked on #11 | 🔁 open | #12 |
-| 13 | `security/review-record` | record | `SECURITY_*.md` × 3, evidence transcripts, `security/README.md` + integrity manifest, R-item → PR-number map appended to the remediation plan, this document | stacked on #12 | 🔁 open | #13 |
+| 12 | `security/operator-security-docs` | docs | `docs/security.md`, `docs/README.md`, `docs/configuration.md` drift fix (content of `0627fff` minus `security/README.md`) | stacked on #16 | 🔁 open | #17 |
+| 13 | `security/review-record` | record | `SECURITY_*.md` × 3, evidence transcripts, `security/README.md` + integrity manifest, R-item → PR-number map appended to the remediation plan, this document | stacked on #17 | 🔁 open | #13 |
 
 **Merge order**: #1 first → #2–#10 in any order → #11 → #12 → #13.
 
@@ -196,3 +196,15 @@ ship together.
      PRs, or rebase/refresh stacked branches after any post-creation
      commit on their base — and check `mergeable != CONFLICTING` before
      debugging missing CI.
+- **2025-12-23 (stack repair complete)** — Final PR map after the CI-phase
+  repairs: #1 R2 · #2 R3 · #3 R6 · #4 R5 · #5 R8 · #6 R9 · #7 R10 · #8 R1c ·
+  #9 R4 · #10 R7 · **#16 R1a+R1b** (renamed branch `security/r1-bounded-dials`,
+  stacked on #8) · **#17 operator docs** (recreated; PR #12 broke when its
+  original base branch was renamed — deleting a PR's base branch closes it,
+  and it could not be reopened/retargeted) · **#13 review record** (rebuilt on
+  #17's tip). All three stacked PRs verified `mergeable=MERGEABLE` with 4
+  workflow runs each at their tips. PRs #11/#12/#14/#15 closed as superseded.
+  Merge order: #1 → #2–#10 (any order) → #16 → #17 → #13. **Additional
+  campaign lesson**: never delete a branch that is another open PR's base —
+  rename PR branches by pushing the new ref and retargeting dependents
+  *before* deleting the old ref.
