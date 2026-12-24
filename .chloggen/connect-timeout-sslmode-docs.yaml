@@ -1,7 +1,7 @@
 change_type: enhancement
 component: all
 note: Document connect_timeout for bounding connection attempts, and reserve sslmode=disable for trusted local sockets in examples.
-issues: [14]
+issues: [15]
 subtext: |-
   `connect_timeout` in DSNs and in `auth_modules` entries' `options` block
   bounds the dial, which matters most for multi-target `/probe` deployments
