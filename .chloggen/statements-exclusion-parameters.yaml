@@ -1,0 +1,7 @@
+change_type: enhancement
+component: collector
+note: stat_statements exclusion lists are passed to PostgreSQL as query parameters instead of being quoted into the SQL text.
+issues: [7]
+subtext: |-
+  `--collector.stat_statements.exclude_databases` and `exclude_users` values
+  are now bound as parameters ($1, ...). No metric, label, or flag changes.
