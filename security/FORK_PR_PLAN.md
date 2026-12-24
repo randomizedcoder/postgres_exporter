@@ -208,3 +208,12 @@ ship together.
   campaign lesson**: never delete a branch that is another open PR's base —
   rename PR branches by pushing the new ref and retargeting dependents
   *before* deleting the old ref.
+- **2025-12-23 (CI green)** — Final fixes: the hand-written chloggen entry
+  for the operator-docs PR broke YAML parsing (unquoted `guide:` colon in the
+  note → both `yamllint` and `chloggen validate` failed; the review-record PR
+  inherited it via its base branch). Note rewritten colon-free; both PRs
+  re-verified. **Final state: all 13 open PRs fully green** (13 checks pass +
+  2 publish jobs skipping, as designed for PRs; every PR `mergeable=MERGEABLE`).
+  Campaign staged and verified end-to-end in the fork; nothing upstream.
+  Ready for owner review and squash merges in the order:
+  #1 → #2–#10 (any order) → #16 → #17 → #13.
