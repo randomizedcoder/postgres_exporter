@@ -1,7 +1,7 @@
 change_type: enhancement
 component: all
 note: Document connect_timeout for bounding connection establishment, and reserve sslmode=disable for trusted local sockets in examples.
-issues: []
+issues: [8]
 subtext: |-
   `--collection-timeout` bounds queries, not the connection attempt: without
   `connect_timeout`, an unreachable target can hold a scrape for the
