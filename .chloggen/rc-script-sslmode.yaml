@@ -1,0 +1,9 @@
+change_type: enhancement
+component: build
+note: The FreeBSD rc script now defaults to sslmode=prefer and supports overriding it via postgres_exporter_pg_sslmode, instead of hardcoding sslmode=disable.
+issues: []
+subtext: |-
+  The generated DSN also sets `connect_timeout=5` so a stalled server cannot
+  hold the connection attempt open for the OS TCP timeout. Set
+  `postgres_exporter_pg_sslmode=verify-full` (with a CA certificate) for
+  servers reached over a network.
