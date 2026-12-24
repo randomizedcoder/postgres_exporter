@@ -1,7 +1,7 @@
 change_type: bug_fix
 component: web
 note: /probe requests are now bounded by the collection timeout, including connection establishment; unreachable targets no longer hold requests for the operating-system TCP timeout.
-issues: []
+issues: [11]
 subtext: |-
   Two changes: (1) the per-request collection derives its timeout from the
   HTTP request, so client disconnects and the configured
