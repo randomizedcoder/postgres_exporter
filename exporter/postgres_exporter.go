@@ -516,7 +516,14 @@ func (e *Exporter) Describe(ch chan<- *prometheus.Desc) {
 
 // Collect implements prometheus.Collector.
 func (e *Exporter) Collect(ch chan<- prometheus.Metric) {
-	ctx, cancel := context.WithTimeout(context.Background(), e.collectionTimeout)
+	e.CollectWithContext(context.Background(), ch)
+}
+
+// CollectWithContext is Collect with the timeout's parent context supplied
+// by the caller, so HTTP handlers can bound the scrape by the request
+// lifetime (see PostgresCollector.CollectWithContext).
+func (e *Exporter) CollectWithContext(ctx context.Context, ch chan<- prometheus.Metric) {
+	ctx, cancel := context.WithTimeout(ctx, e.collectionTimeout)
 	defer cancel()
 
 	e.scrape(ctx, ch)

@@ -20,6 +20,7 @@ import (
 	"regexp"
 
 	"github.com/blang/semver/v4"
+	"github.com/lib/pq"
 	"github.com/prometheus-community/postgres_exporter/config"
 )
 
@@ -64,10 +65,18 @@ func (i *instance) withDatabase(database string) (*instance, error) {
 }
 
 func (i *instance) setup(ctx context.Context) error {
-	db, err := sql.Open("postgres", i.dsn)
+	// sql.Open with a string DSN cannot propagate ctx into connection
+	// establishment: database/sql falls back to a connector that ignores
+	// the context, and the driver dials with context.Background(), so a
+	// target that drops packets would ignore the collection timeout and
+	// hold the scrape for the operating-system TCP timeout (~2 minutes).
+	// A pq.Connector honors ctx while dialing, bounding the scrape as a
+	// whole.
+	connector, err := pq.NewConnector(i.dsn)
 	if err != nil {
 		return err
 	}
+	db := sql.OpenDB(connector)
 	db.SetMaxOpenConns(1)
 	db.SetMaxIdleConns(1)
 	i.db = db
