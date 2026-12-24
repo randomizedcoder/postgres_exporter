@@ -14,6 +14,7 @@ note on transcripts below).
 | [`SECURITY_REVIEW_PLAN.md`](../SECURITY_REVIEW_PLAN.md) | Scope, methodology, review-area definitions (SA–SH), file inventory, toolchain. |
 | [`SECURITY_REVIEW_IMPLEMENTATION.md`](../SECURITY_REVIEW_IMPLEMENTATION.md) | Per-area execution logs, the full findings register (every `SRP-*` ID with severity and evidence), tool outputs, and the engagement changelog. **The register is the single source of truth for findings.** |
 | [`SECURITY_REMEDIATION_PLAN.md`](../SECURITY_REMEDIATION_PLAN.md) | Remediation items R1–R10 mapped 1:1 to findings, no-action register, sequencing, and the **execution-status table** (item → commit → proof). |
+| [`FORK_PR_PLAN.md`](FORK_PR_PLAN.md) | The fork-internal PR campaign: branch-per-fix plan (13 branches), surgery map, per-branch workflow, and the **progress log** (statuses + PR numbers as they happen). |
 
 Branch history (local only, not opened upstream):
 

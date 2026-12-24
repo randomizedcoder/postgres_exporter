@@ -1,0 +1,142 @@
+# Fork PR campaign — plan and progress tracker
+
+Branch-per-fix extraction of the `security-analysis` work into independently
+reviewable PRs, **inside the fork only** (`randomizedcoder/postgres_exporter`,
+PR base: the fork's `master`). Nothing is opened against
+`prometheus-community/postgres_exporter`. This document is the campaign's
+single source of truth; progress entries are appended as work proceeds.
+
+Companion docs: the findings register lives in
+[`SECURITY_REVIEW_IMPLEMENTATION.md`](../SECURITY_REVIEW_IMPLEMENTATION.md),
+the fix→commit map in
+[`SECURITY_REMEDIATION_PLAN.md`](../SECURITY_REMEDIATION_PLAN.md).
+
+## Snapshot (verified 2025-12-23)
+
+| Fact | Value |
+|---|---|
+| Fork remote (`origin`) | `git@github.com:randomizedcoder/postgres_exporter` |
+| Fork `master` | `a7e5728` (= upstream `master` at #1465; merge-base confirmed) |
+| Working branch | `security-analysis` — 11 commits ahead, local only |
+| `gh` CLI | authenticated as `randomizedcoder` ✓ |
+| Local gates already green | `go vet`, `go test -race ./...`, `golangci-lint run`, `govulncheck`, PG 13.22–18.1 integration matrix |
+
+## Decisions
+
+| # | Decision | Status |
+|---|---|---|
+| D1 | Merge style for PRs: **squash** (one clean commit per fix on fork master) vs merge commits | ⏳ pending — recommend squash |
+| D2 | PR pacing: open all 13 at once vs phased (foundation → hardening → structural → docs) | ⏳ pending — recommend phased |
+| D3 | Ship operator docs (`docs/security.md`, #12) in the fork now vs hold back for potential later upstreaming of docs separately | ⏳ pending — recommend ship now |
+
+## Ground rules
+
+- **Fork-only.** No pushes to `prometheus-community/postgres_exporter`; PRs
+  target the fork's own `master`. The `security-analysis` branch is never
+  deleted — it remains the archived full record (original commits +
+  verification history); per-fix branches carry new commit hashes.
+- **Every branch is self-sufficient**: builds, `go vet`, and
+  `go test -race ./...` green *on that branch alone* before push.
+- **Stacked branches** (#11–#13) are rebased onto refreshed `master` right
+  before their PR opens, so each PR diff shows only its own fix.
+- **chloggen**: each PR's `.chloggen` entry gets `issues: [<PR#>]` filled in
+  after the PR is created (the `changelog` workflow validates entries on PRs).
+- **Fork CI on every PR** (all already proven green locally): `ci.yml`,
+  `golangci-lint`, `changelog`, full PG 13–18 `integration.yml` matrix.
+  `govulncheck` skips forks by design — it stays a local gate.
+- **No credentials** in any PR body, branch, or diff (transcripts carry only
+  the exporter's redacted DSNs).
+
+## Branches
+
+Status legend: ◻ planned · 🔀 surgery (extracting hunks) · ✅ local gates green
+· ⬆ pushed · 🔁 PR open · ✔ merged.
+
+| # | Branch | Items | Content | Based on | Status | PR |
+|---|---|---|---|---|---|---|
+| 1 | `security/r2-toolchain-1.27.5` | R2 | `go.mod` toolchain, `integration.yml` builder image, `.chloggen/go-toolchain-1.27.5.yaml`, `security/evidence/govulncheck-after.txt` | master | ◻ | — |
+| 2 | `security/r3-pprof-flag-gate` | R3 | `main.go` (pprof hunks), `pprof_test.go`, README flag docs, `.chloggen/pprof-flag-gate.yaml` | master | ◻ | — |
+| 3 | `security/r6-reload-max-requests` | R6 | `main.go` (reload hunk), `.chloggen/reload-max-requests.yaml` | master | ◻ | — |
+| 4 | `security/r5-secret-file-perms-warning` | R5 | `config/config.go`, `config/warn_test.go`, `datasource.go`, `datasource_perms_test.go`, chloggen | master | ◻ | — |
+| 5 | `security/r8-no-cell-values-in-logs` | R8 | `exporter/postgres_exporter.go` (R8 hunks), chloggen | master | ◻ | — |
+| 6 | `security/r9-label-injection-test` | R9 | `collector/label_injection_test.go` (new file only) | master | ◻ | — |
+| 7 | `security/r10-statements-exclusion-parameters` | R10 | `pg_stat_statements.go`, `pg_stat_statements_exclude_test.go`, `pg_stat_statements_test.go`, chloggen | master | ◻ | — |
+| 8 | `security/r1c-connect-timeout-sslmode-docs` | R1c | `docs/connecting.md` + `docs/secrets.md` (**a3a8d6a state**, pre-R1b wording) + `.chloggen/connect-timeout-sslmode-docs.yaml` (a3a8d6a state) | master | ◻ | — |
+| 9 | `security/r4-rc-script-sslmode` | R4 | `postgres_exporter.rc`, `.chloggen/rc-script-sslmode.yaml` | master | ◻ | — |
+| 10 | `security/r7-quickstart-sslmode` | R7 | `README.md` (R7 hunks), `docs/docker.md`, `docs/getting-started.md` | master | ◻ | — |
+| 11 | `security/r1-probe-timeout-ctx-dial` | R1a+R1b | `probe.go`, `filter.go`, `collector/collector.go`, `collector/instance.go`, `exporter/server.go`, `exporter/postgres_exporter.go` (R1a hunks), `scrape_context_test.go`, `.chloggen/probe-request-timeout.yaml`, R1b's revision of `connecting.md` + chloggen wording | stacked on #8 | ◻ | — |
+| 12 | `security/operator-security-docs` | docs | `docs/security.md`, `docs/README.md`, `docs/configuration.md` drift fix (content of `0627fff` minus `security/README.md`) | stacked on #11 | ◻ | — |
+| 13 | `security/review-record` | record | `SECURITY_*.md` × 3, evidence transcripts, `security/README.md` + integrity manifest, R-item → PR-number map appended to the remediation plan, this document | stacked on #12 | ◻ | — |
+
+**Merge order**: #1 first → #2–#10 in any order → #11 → #12 → #13.
+
+## Surgery map (files carrying changes from multiple items)
+
+Audited per-file with `git log` attribution across the wave commits
+(`a3a8d6a`, `0901362`, `36e30f2`); extraction is by hunk, not by file:
+
+| File | Items | How it splits |
+|---|---|---|
+| `cmd/postgres_exporter/main.go` | R3, R6 | different regions (pprof mux setup vs reload registration); both off master, merge cleanly |
+| `README.md` | R7, R3 | different regions (quickstart sslmode examples vs pprof flag row) |
+| `exporter/postgres_exporter.go` | R8, R1a | different regions (conversion-failure log vs `CollectWithContext`) |
+| `docs/connecting.md` + `.chloggen/connect-timeout-sslmode-docs.yaml` | R1c → R1b | R1c branch carries the **a3a8d6a state** ("collection timeout cannot bound the dial; use `connect_timeout`"); branch #11 carries R1b's revision ("collection timeout now bounds the dial") — stacking #11 on #8 avoids the conflict |
+| `docs/configuration.md` | drift fix | only in #12, after R3+R6 are merged (the text describes their behavior) |
+
+## Why R1a and R1b are one branch (evidence)
+
+`TestHandleProbeBoundedByCollectionTimeout` (in `scrape_context_test.go`)
+dials a non-routable address and asserts the **HTTP response** returns within
+the collection deadline. With R1a alone the request context does not reach
+the dial (string-DSN `sql.Open` ignores ctx), the response blocks for the
+OS TCP timeout (~130 s), and the test fails. R1a alone therefore fixes
+nothing observable for the black-hole case and cannot carry its regression
+test; the items form one vulnerability chain (SRP-SD-003 → SRP-SB-001) and
+ship together.
+
+## Per-branch workflow
+
+1. Create branch from its base (see table).
+2. Extract the item's hunks from `security-analysis` (surgery map above).
+3. Local gates on the branch: `go build ./...`, `go vet ./...`,
+   `go test -race ./...` — all green before push.
+4. `git push -u origin security/<name>`.
+5. `gh pr create --repo randomizedcoder/postgres_exporter --base master
+   --head security/<name>` with the PR template below.
+6. Fill `issues: [<PR#>]` in the branch's `.chloggen` entry; push.
+7. Watch fork CI (`ci`, `golangci-lint`, `changelog`, PG 13–18 integration).
+8. On merge (per D1): fast-forward local `master`, rebase any stacked
+   branches, update the status table + progress log here.
+
+### PR body template
+
+```markdown
+## Finding
+<SRP-ID(s)> — <severity> — one-line description
+(register: SECURITY_REVIEW_IMPLEMENTATION.md)
+
+## Change
+<what and why, referencing the remediation plan item>
+
+## Verification
+<tests added/updated; live-verification pointer if applicable>
+
+## Compatibility
+<metric/flag/doc surfaces touched; breaking notes>
+```
+
+## Post-campaign tasks
+
+- [ ] Append R-item → PR-number map to `SECURITY_REMEDIATION_PLAN.md`
+      (execution-status table gains a fork-PR column).
+- [ ] Regenerate `security/README.md` SHA-256 manifest on the final merged
+      tree.
+- [ ] Final credential sweep across all merged branches.
+- [ ] Decide the fate of `security-analysis` (keep as archive — recommended).
+
+## Progress log
+
+- **2025-12-23** — Campaign planned. Full per-file attribution audit completed
+  (51 changed files → 13 branches, 10 remediation items + operator docs +
+  review record); R1a/R1b merge decision made on test-independence evidence;
+  decisions D1–D3 recorded pending. No branches created yet.
