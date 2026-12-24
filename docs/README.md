@@ -53,6 +53,7 @@ See [Connecting to PostgreSQL](connecting.md) for details on both.
 - [Connecting to PostgreSQL](connecting.md) — DSNs, single-target vs. multi-target, timeouts.
 - [Database Permissions](database-permissions.md) — the SQL grants the exporter needs.
 - [Secrets](secrets.md) — ways to supply credentials without putting them on the command line.
+- [Security](security.md) — hardened deployment baselines and the security-relevant flags.
 
 **Environment-specific**
 
