@@ -8,7 +8,7 @@ remains**. Evidence transcripts are archived under `security/evidence/`.
 |---|---|
 | Branch | `security-analysis` (local fork only) |
 | Plan status | Approved (P0 complete) |
-| Last updated | 2025-12-23 — after P2/P4 consolidation session |
+| Last updated | 2025-12-23 — **review complete (P0–P5)** |
 | Constraints | Documents only — no production code changes from this review; no credentials in any artifact |
 
 ---
@@ -24,7 +24,7 @@ remains**. Evidence transcripts are archived under `security/evidence/`.
 | P2 | Manual deep dives (SA–SH) | ✅ **Complete** — all area checklists closed (this session) |
 | P3 | Live verification (disposable PG 17.6) | ✅ **Complete** — all planned tests + slot-exhaustion DoS proof (transcript: `security/evidence/p3-live-transcript.txt`) |
 | P4 | Findings consolidation | ✅ **Complete** — register finalized below (35 records, deduplicated, severities reviewed) |
-| P5 | Implementation `.md` handoff | ⬜ Not started — the only remaining phase (remediation plan mapped 1:1 to finding IDs) |
+| P5 | Implementation `.md` handoff | ✅ **Complete** — [`SECURITY_REMEDIATION_PLAN.md`](SECURITY_REMEDIATION_PLAN.md): 10 remediation items (R1–R10) mapped 1:1 to finding IDs, with no-action register, sequencing, and verification plan |
 
 ### Area status — all ✅ complete
 
@@ -212,23 +212,18 @@ current versions.
 
 ## 6. Next actions
 
-**Only P5 remains**: write the remediation plan `.md` mapped 1:1 to finding IDs,
-covering (in priority order):
+**Review execution is complete (P0–P5).** The remediation plan is
+[`SECURITY_REMEDIATION_PLAN.md`](SECURITY_REMEDIATION_PLAN.md) — 10 items
+(R1–R10) mapped 1:1 to finding IDs, sequenced in three waves (docs/config →
+small code changes → structural dial fix), plus the no-action register and a
+post-implementation verification protocol.
 
-1. SRP-SD-003/SB-001 — dial bounding: `connect_timeout` docs guidance + probe
-   request timeout (and optionally `sql.OpenDB(pq.NewConnector(dsn))` so ctx
-   propagates into dials)
-2. SRP-SF-001 — build toolchain ≥ Go 1.27.5
-3. SRP-SB-002 — flag-gate `/debug/pprof`
-4. SRP-SG-001/SRP-SG-003 — `sslmode` defaults/guidance in rc script + quickstarts
-5. SRP-SA-005 — world-readable secret-file warning
-6. SRP-SB-008 — wrap `/-/reload` in `MaxRequestsHandler` (optional)
-7. Improvement notes on Verified-OK records (SRP-SC-002 parameterization, SRP-SC-005 label-injection unit tests)
-
-Each remediation item must respect compatibility surfaces (AGENTS.md): metric
-names/labels/flags/config keys are public; changes need justification and
-migration notes. Tests per plan §5: unit tests for label-injection and
-redaction edge cases; integration tests where server semantics matter.
+Any future work on this branch should:
+1. Follow the wave order; each item carries its files, tests, `.chloggen`,
+   and compatibility notes.
+2. Re-verify with the P3 live matrix after Waves 1–2 and again after R1b.
+3. Keep all artifacts credential-free; re-run `govulncheck` locally (CI skips
+   forks) after the R2 toolchain bump.
 
 ---
 
@@ -238,4 +233,5 @@ redaction edge cases; integration tests where server semantics matter.
 |---|---|
 | 2025-12-23 | Initial tracker; P0 complete; P1 automated baseline + inventories; P2 progress on SA/SB/SC/SD/SG/SH; findings SRP-SF-001…003, SRP-SB-001/002, SRP-SE-001, SRP-SG-001 + 8 Verified-OK records |
 | 2025-12-23 (P3 session) | P1 complete (SC sweep closed); P3 complete against disposable PG 17.6: SRP-SB-001 confirmed (135.2s dial hang, 40-slot exhaustion DoS proven), SRP-SB-002 confirmed+escalated (unauth pprof; `cmdline` argv disclosure), new Verified-OK records SRP-SA-004, SRP-SB-004/005/006/007, SRP-SC-002/003, SRP-SE-002, SRP-SH-002; transcript archived |
-| 2025-12-23 (P2/P4 session) | **P2 and P4 complete — all areas closed.** Root cause of dial-unboundedness found and proven (SRP-SD-003: string-DSN `sql.Open` → stdlib `dsnConnector` drops ctx → lib/pq dials on `context.Background()`). New findings: SRP-SD-003, SRP-SA-005, SRP-SB-008, SRP-SG-003. New Verified-OK: SRP-SA-006, SRP-SC-004/005, SRP-SD-004/005, SRP-SE-003, SRP-SH-003/004/005, SRP-SG-004. Register finalized (9 actionable + accept-as-designed + 21+ Verified-OK), deduplicated. Cardinality table archived. **P5 (remediation plan) is the only remaining phase.** |
+| 2025-12-23 (P2/P4 session) | **P2 and P4 complete — all areas closed.** Root cause of dial-unboundedness found and proven (SRP-SD-003: string-DSN `sql.Open` → stdlib `dsnConnector` drops ctx → lib/pq dials on `context.Background()`). New findings: SRP-SD-003, SRP-SA-005, SRP-SB-008, SRP-SG-003. New Verified-OK: SRP-SA-006, SRP-SC-004/005, SRP-SD-004/005, SRP-SE-003, SRP-SH-003/004/005, SRP-SG-004. Register finalized (9 actionable + accept-as-designed + 21+ Verified-OK), deduplicated. Cardinality table archived. |
+| 2025-12-23 (P5 session) | **P5 complete — review fully executed (P0–P5).** [`SECURITY_REMEDIATION_PLAN.md`](SECURITY_REMEDIATION_PLAN.md) written: R1–R10 mapped 1:1 to findings (R1 dial bounding incl. `connect_timeout` docs + probe timeout + optional `sql.OpenDB(pq.NewConnector)`; R2 toolchain ≥ 1.27.5; R3 pprof flag-gate; R4–R10 hardening), no-action register, 3-wave sequencing, verification protocol. |
