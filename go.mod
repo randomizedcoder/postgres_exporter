@@ -2,6 +2,12 @@ module github.com/prometheus-community/postgres_exporter
 
 go 1.26.0
 
+// Minimum toolchain: go1.27.3 and go1.27.4 are affected by stdlib
+// vulnerabilities (incl. GO-2026-6859, a network-reachable HTTP server
+// crash fixed in go1.27.5) that are reachable from this binary's HTTP
+// listener. Keep this at the latest 1.27.x patch release.
+toolchain go1.27.5
+
 require (
 	github.com/DATA-DOG/go-sqlmock v1.5.2
 	github.com/alecthomas/kingpin/v2 v2.4.0

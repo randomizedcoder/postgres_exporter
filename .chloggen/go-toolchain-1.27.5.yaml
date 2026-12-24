@@ -1,0 +1,12 @@
+change_type: bug_fix
+component: build
+note: Build with Go toolchain 1.27.5, fixing stdlib vulnerabilities in released binaries (including a network-reachable HTTP server crash).
+issues: []
+subtext: |-
+  go1.27.3 and go1.27.4 are affected by five stdlib vulnerabilities (notably
+  GO-2026-6859, an HTTP server crash) that are reachable from the exporter's
+  HTTP listener. A `toolchain go1.27.5` directive in `go.mod` now ensures all
+  builds use a patched release, and the integration-test image was bumped to
+  `golang-builder:1.27-base` to match. Users building from source with an
+  older toolchain will automatically download Go 1.27.5, or can upgrade their
+  local toolchain.
