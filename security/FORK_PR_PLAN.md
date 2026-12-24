@@ -25,9 +25,13 @@ the fix→commit map in
 
 | # | Decision | Status |
 |---|---|---|
-| D1 | Merge style for PRs: **squash** (one clean commit per fix on fork master) vs merge commits | ⏳ pending — recommend squash |
-| D2 | PR pacing: open all 13 at once vs phased (foundation → hardening → structural → docs) | ⏳ pending — recommend phased |
-| D3 | Ship operator docs (`docs/security.md`, #12) in the fork now vs hold back for potential later upstreaming of docs separately | ⏳ pending — recommend ship now |
+| D1 | Merge style for PRs: squash vs merge commits | ✅ **squash** — one clean commit per fix on fork master (2025-12-23) |
+| D2 | PR pacing: all at once vs phased | ✅ **all at once** — every PR open simultaneously; stacked PRs (#11–#13) use their parent branch as PR base, and GitHub auto-retargets them to `master` when the parent merges (2025-12-23) |
+| D3 | Ship operator docs in the fork | ✅ **ship now** — fork `master` becomes fully self-consistent (code + docs + drift fix) (2025-12-23) |
+
+**Standing constraint (owner): nothing goes to upstream.** All pushes and PRs
+are confined to `randomizedcoder/postgres_exporter`; this campaign only
+prepares the fixes inside the fork.
 
 ## Ground rules
 
@@ -140,3 +144,7 @@ ship together.
   (51 changed files → 13 branches, 10 remediation items + operator docs +
   review record); R1a/R1b merge decision made on test-independence evidence;
   decisions D1–D3 recorded pending. No branches created yet.
+- **2025-12-23** — Decisions confirmed by owner: **D1 squash · D2 all at
+  once · D3 ship now**, with the standing constraint that nothing goes to
+  upstream — the campaign prepares the fixes inside the fork only.
+  Branch surgery begins.
