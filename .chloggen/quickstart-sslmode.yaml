@@ -1,0 +1,4 @@
+change_type: enhancement
+component: all
+note: Quickstart examples use sslmode=prefer with connect_timeout and point remote hosts at sslmode=verify-full instead of blanket sslmode=disable.
+issues: [10]
