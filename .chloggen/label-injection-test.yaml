@@ -1,0 +1,4 @@
+change_type: enhancement
+component: all
+note: Add a regression test asserting DB-derived label values (quotes, backslashes, newlines) cannot corrupt the exposition format.
+issues: [6]
