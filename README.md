@@ -259,6 +259,9 @@ This will build the docker image as `prometheuscommunity/postgres_exporter:${bra
 * `web.disable-exporter-metrics`
   Exclude Go, process, and `postgres_exporter_build_info` metrics. PostgreSQL scrape-status and configuration-reload metrics remain available. Default is `false`.
 
+* `web.enable-pprof`
+  Enable the `/debug/pprof` profiling endpoints on the web listener. Note that `/debug/pprof/cmdline` exposes the process command line. Default is `false` — the endpoints are not served unless explicitly enabled, and are protected by `--web.config.file` authentication when configured.
+
 * `disable-default-metrics`
   Use only metrics supplied from `queries.yaml` via `--extend.query-path`.  Default is `false`.
 
