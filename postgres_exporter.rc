@@ -28,6 +28,11 @@
 #		Defaults to "localhost"
 # postgres_exporter_pg_port (string):  	    Set the Postgres database port
 #		Defaults to "5432"
+# postgres_exporter_pg_sslmode (string):    Set the libpq sslmode for the
+#		connection. Defaults to "prefer" (encrypt if the server supports
+#		TLS, fall back to plaintext otherwise). Use "verify-full" (with a
+#		CA certificate) for servers reached over a network; "disable" is
+#		only appropriate for a trusted local socket.
 
 # Add extra arguments via "postgres_exporter_args"
 # (see $ postgres_exporter --help)
@@ -49,8 +54,9 @@ load_rc_config $name
 : ${postgres_exporter_pg_pass:=""}
 : ${postgres_exporter_pg_host:="localhost"}
 : ${postgres_exporter_pg_port:="5432"}
+: ${postgres_exporter_pg_sslmode:="prefer"}
 
-postgres_exporter_data_source_name="postgresql://${postgres_exporter_pg_user}:${postgres_exporter_pg_pass}@${postgres_exporter_pg_host}:${postgres_exporter_pg_port}/postgres?sslmode=disable"
+postgres_exporter_data_source_name="postgresql://${postgres_exporter_pg_user}:${postgres_exporter_pg_pass}@${postgres_exporter_pg_host}:${postgres_exporter_pg_port}/postgres?sslmode=${postgres_exporter_pg_sslmode}&connect_timeout=5"
 
 
 pidfile=/var/run/postgres_exporter.pid
