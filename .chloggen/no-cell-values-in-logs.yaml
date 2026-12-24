@@ -1,0 +1,8 @@
+change_type: enhancement
+component: all
+note: Failed legacy metric conversions no longer log the raw database cell value.
+issues: [5]
+subtext: |-
+  Duration-conversion errors in the legacy custom-query path logged the
+  offending cell value, which may contain literals from user queries. The log
+  now names the column, the Go type of the value, and the error.
