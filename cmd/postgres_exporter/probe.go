@@ -14,6 +14,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -24,7 +25,6 @@ import (
 
 func handleProbe(logger *slog.Logger, authHandler *config.Handler, baseConfig config.Config) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		ctx := r.Context()
 		conf := authHandler.GetAuthConfig()
 		params := r.URL.Query()
 		target := params.Get("target")
@@ -56,7 +56,13 @@ func handleProbe(logger *slog.Logger, authHandler *config.Handler, baseConfig co
 			return
 		}
 
-		// TODO(@sysadmind): Timeout
+		// Bound the whole scrape — including connection establishment — by the
+		// request lifetime and the collection timeout: the probe's target is
+		// chosen by the requester, so an unreachable or black-holed target
+		// must not hold a request slot (and its --web.max-requests peer
+		// requests) past the configured timeout.
+		ctx, cancel := context.WithTimeout(r.Context(), baseConfig.CollectionTimeout)
+		defer cancel()
 
 		tl := logger.With("target", dsn.String())
 
@@ -88,9 +94,7 @@ func handleProbe(logger *slog.Logger, authHandler *config.Handler, baseConfig co
 			return
 		}
 
-		_ = ctx
-
 		// TODO check success, etc
-		serveScrape(w, r, collectors...)
+		serveScrape(ctx, w, r, collectors...)
 	}
 }

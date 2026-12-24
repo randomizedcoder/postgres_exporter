@@ -14,6 +14,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 
@@ -21,6 +22,42 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
+
+// requestContextCollector bounds a collector's collection to the lifetime of
+// an HTTP request: the per-collection timeout derives from the request
+// context, so client disconnects and request deadlines abort the scrape,
+// including connection establishment.
+type requestContextCollector struct {
+	inner collectorWithContext
+	ctx   context.Context
+}
+
+// collectorWithContext is implemented by both runtime collector paths.
+type collectorWithContext interface {
+	prometheus.Collector
+	CollectWithContext(ctx context.Context, ch chan<- prometheus.Metric)
+}
+
+func (c requestContextCollector) Describe(ch chan<- *prometheus.Desc) { c.inner.Describe(ch) }
+
+func (c requestContextCollector) Collect(ch chan<- prometheus.Metric) {
+	c.inner.CollectWithContext(c.ctx, ch)
+}
+
+// bindScrapeContext wraps every collector that supports it so its collection
+// runs under ctx. Collectors without context support are passed through
+// unchanged.
+func bindScrapeContext(ctx context.Context, collectors []prometheus.Collector) []prometheus.Collector {
+	bound := make([]prometheus.Collector, len(collectors))
+	for i, c := range collectors {
+		if withCtx, ok := c.(collectorWithContext); ok {
+			bound[i] = requestContextCollector{inner: withCtx, ctx: ctx}
+			continue
+		}
+		bound[i] = c
+	}
+	return bound
+}
 
 // newScrapeHandler serves collectors from a single registry, so that they are
 // collected concurrently within a scrape.
@@ -34,9 +71,10 @@ func newScrapeHandler(collectors ...prometheus.Collector) (http.Handler, error) 
 	return promhttp.HandlerFor(registry, promhttp.HandlerOpts{}), nil
 }
 
-// serveScrape serves collectors for the current request only.
-func serveScrape(w http.ResponseWriter, r *http.Request, collectors ...prometheus.Collector) {
-	handler, err := newScrapeHandler(collectors...)
+// serveScrape serves collectors for the current request only. The scrape is
+// bound to ctx, so it ends when the request does.
+func serveScrape(ctx context.Context, w http.ResponseWriter, r *http.Request, collectors ...prometheus.Collector) {
+	handler, err := newScrapeHandler(bindScrapeContext(ctx, collectors)...)
 	if err != nil {
 		http.Error(w, fmt.Sprintf("could not register collectors: %v", err), http.StatusInternalServerError)
 		return
@@ -68,6 +106,6 @@ func handleMetrics(exporterMetrics prometheus.Collector, runtime *collector.Runt
 			writeFilterError(w, err)
 			return
 		}
-		serveScrape(w, r, append([]prometheus.Collector{exporterMetrics}, collectors...)...)
+		serveScrape(r.Context(), w, r, append([]prometheus.Collector{exporterMetrics}, collectors...)...)
 	}), nil
 }
