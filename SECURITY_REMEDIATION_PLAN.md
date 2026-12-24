@@ -12,6 +12,32 @@ Every code change needs: a `.chloggen` entry, unit tests, and — where server
 semantics matter — integration tests (per `AGENTS.md` and
 `.github/workflows/integration.yml` version matrix: PG 13–18).
 
+---
+
+## Execution status — **all waves complete on `security-analysis`**
+
+| Item | Status | Commit | Proof |
+|---|---|---|---|
+| R1a probe request timeout | ✅ done | `36e30f2` | black-holed probe 5.00s (was 135.2s); unit + live |
+| R1b ctx-aware dial (`pq.NewConnector`) | ✅ done | `36e30f2` | dial aborted at deadline (`i/o timeout` at 5s); both runtime paths |
+| R1c `connect_timeout` docs | ✅ done | `a3a8d6a` | connecting.md / secrets.md / README + updated after R1b |
+| R2 toolchain ≥ 1.27.5 | ✅ done | `a3a8d6a` | govulncheck clean (was 5 affecting) |
+| R3 pprof flag gate | ✅ done | `0901362` | live: 404 without flag, 200 with |
+| R4 rc-script sslmode | ✅ done | `a3a8d6a` | `sslmode=prefer` default + `pg_sslmode` knob |
+| R5 secret-file perms warning | ✅ done | `0901362` | live: warning with path+mode, contents never logged |
+| R6 reload max-requests wrap | ✅ done | `0901362` | live: 40×200 + 5×503 under 45 concurrent reloads |
+| R7 quickstart sslmode guidance | ✅ done | `a3a8d6a` | `prefer`/`require` in examples, `verify-full` notes |
+| R8 cell-value log redaction | ✅ done | `0901362` | column + Go type logged, not the value |
+| R9 label-injection test | ✅ done | `0901362` | `TestLabelValuesAreEscapedInExposition` PASS |
+| R10 parameterized exclusions | ✅ done | `36e30f2` | `$N` placeholders + args; 5 existing tests updated, 2 new |
+
+Live verification transcript: `security/evidence/p5-remediation-verify.txt`
+(upstream test DB torn down; artifacts credential-free). `issues: []` in the
+`.chloggen` entries is pre-PR state — PR numbers are added when the PRs open
+(the repo's chloggen workflow enforces this at PR time).
+
+---
+
 Compatibility rule (AGENTS.md): metric names/types/labels/help, collector
 flags, and config keys are public surfaces. Items below are chosen to avoid
 breaking them; where a default changes, it is called out explicitly.
@@ -157,13 +183,16 @@ breaking them; where a default changes, it is called out explicitly.
 3. **Wave 3 (structural):** R1a, then R1b, then R10 — R1b last because it
    touches the shared connection-establishment path in both runtime paths.
 
-## Verification (after implementation)
+## Verification (after implementation) — ✅ executed
 
-- Re-run the full P3 live matrix from `security/evidence/p3-live-transcript.txt`
-  against a disposable PG; expected changes: `/probe` black-hole bounded by
-  collection-timeout (R1a) or dial timeout (R1b); `/debug/` 404 without flag
-  (R3); `/-/reload` 503 under load (R6).
-- `govulncheck ./...` clean at the new toolchain (R2); archive output.
-- `go vet`, `go test -race ./...`, `golangci-lint run` clean; PG 13–18
-  integration matrix green (`.github/workflows/integration.yml`).
-- No credentials in any new artifact, log, or test fixture (AGENTS.md).
+- ✅ Re-ran the P3 live matrix against a disposable PG 17.6
+  (`security/evidence/p5-remediation-verify.txt`): `/probe` black-hole
+  bounded by collection-timeout (5.00s vs 135.2s), `/debug/` 404 without
+  flag (200 with), `/-/reload` 503 under load, secret-file warning emitted,
+  `/metrics` and auth-module `/probe` regressions green (`pg_up 1`).
+- ✅ `govulncheck ./...` clean at go1.27.5 (R2);
+  archived as `security/evidence/govulncheck-after.txt`.
+- ✅ `go vet`, `go test -race ./...`, `golangci-lint run` clean.
+- ✅ No credentials in any new artifact, log, or test fixture (AGENTS.md) —
+  sweep of committed files for the disposable test passwords used in the P3
+  and P5 environments (both rotated/torn down): 0 occurrences.

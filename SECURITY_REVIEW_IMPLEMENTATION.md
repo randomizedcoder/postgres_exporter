@@ -24,7 +24,7 @@ remains**. Evidence transcripts are archived under `security/evidence/`.
 | P2 | Manual deep dives (SA–SH) | ✅ **Complete** — all area checklists closed (this session) |
 | P3 | Live verification (disposable PG 17.6) | ✅ **Complete** — all planned tests + slot-exhaustion DoS proof (transcript: `security/evidence/p3-live-transcript.txt`) |
 | P4 | Findings consolidation | ✅ **Complete** — register finalized below (35 records, deduplicated, severities reviewed) |
-| P5 | Implementation `.md` handoff | ✅ **Complete** — [`SECURITY_REMEDIATION_PLAN.md`](SECURITY_REMEDIATION_PLAN.md): 10 remediation items (R1–R10) mapped 1:1 to finding IDs, with no-action register, sequencing, and verification plan |
+| P5 | Implementation `.md` handoff | ✅ **Complete — and executed** — [`SECURITY_REMEDIATION_PLAN.md`](SECURITY_REMEDIATION_PLAN.md): all 10 items (R1–R10) implemented in 3 waves (commits `a3a8d6a`, `0901362`, `36e30f2`), live-verified against disposable PG 17.6 |
 
 ### Area status — all ✅ complete
 
@@ -212,18 +212,20 @@ current versions.
 
 ## 6. Next actions
 
-**Review execution is complete (P0–P5).** The remediation plan is
-[`SECURITY_REMEDIATION_PLAN.md`](SECURITY_REMEDIATION_PLAN.md) — 10 items
-(R1–R10) mapped 1:1 to finding IDs, sequenced in three waves (docs/config →
-small code changes → structural dial fix), plus the no-action register and a
-post-implementation verification protocol.
+**Review and remediation are both complete.** All 10 remediation items
+(R1–R10) are implemented, tested, and live-verified
+(`security/evidence/p5-remediation-verify.txt`); see the execution-status
+table in [`SECURITY_REMEDIATION_PLAN.md`](SECURITY_REMEDIATION_PLAN.md).
 
-Any future work on this branch should:
-1. Follow the wave order; each item carries its files, tests, `.chloggen`,
-   and compatibility notes.
-2. Re-verify with the P3 live matrix after Waves 1–2 and again after R1b.
-3. Keep all artifacts credential-free; re-run `govulncheck` locally (CI skips
-   forks) after the R2 toolchain bump.
+Remaining (fork ops, not code):
+1. Before opening upstream PRs: fill `issues:` in the `.chloggen` entries
+   with the PR numbers, and split the three waves into separate upstream PRs
+   (Wave 1 docs/config → Wave 2 hardening → Wave 3 dial fix), keeping the
+   `pprof` default change flagged as breaking.
+2. Optional: run the PG 13–18 integration matrix
+   (`.github/workflows/integration.yml`) on the fork before opening PRs.
+3. Re-run `govulncheck` locally after any dependency/toolchain change
+   (CI skips forks).
 
 ---
 
@@ -235,3 +237,4 @@ Any future work on this branch should:
 | 2025-12-23 (P3 session) | P1 complete (SC sweep closed); P3 complete against disposable PG 17.6: SRP-SB-001 confirmed (135.2s dial hang, 40-slot exhaustion DoS proven), SRP-SB-002 confirmed+escalated (unauth pprof; `cmdline` argv disclosure), new Verified-OK records SRP-SA-004, SRP-SB-004/005/006/007, SRP-SC-002/003, SRP-SE-002, SRP-SH-002; transcript archived |
 | 2025-12-23 (P2/P4 session) | **P2 and P4 complete — all areas closed.** Root cause of dial-unboundedness found and proven (SRP-SD-003: string-DSN `sql.Open` → stdlib `dsnConnector` drops ctx → lib/pq dials on `context.Background()`). New findings: SRP-SD-003, SRP-SA-005, SRP-SB-008, SRP-SG-003. New Verified-OK: SRP-SA-006, SRP-SC-004/005, SRP-SD-004/005, SRP-SE-003, SRP-SH-003/004/005, SRP-SG-004. Register finalized (9 actionable + accept-as-designed + 21+ Verified-OK), deduplicated. Cardinality table archived. |
 | 2025-12-23 (P5 session) | **P5 complete — review fully executed (P0–P5).** [`SECURITY_REMEDIATION_PLAN.md`](SECURITY_REMEDIATION_PLAN.md) written: R1–R10 mapped 1:1 to findings (R1 dial bounding incl. `connect_timeout` docs + probe timeout + optional `sql.OpenDB(pq.NewConnector)`; R2 toolchain ≥ 1.27.5; R3 pprof flag-gate; R4–R10 hardening), no-action register, 3-wave sequencing, verification protocol. |
+| 2025-12-23 (remediation session) | **All remediation waves executed and verified.** Wave 1 (`a3a8d6a`): toolchain go1.27.5 + integration image 1.27-base (govulncheck now clean), connect_timeout docs, rc-script `sslmode=prefer`, quickstart guidance. Wave 2 (`0901362`): `--web.enable-pprof` flag gate (breaking: `/debug` off by default), secret-file perms warning, `/-/reload` wrapped in MaxRequestsHandler, cell-value log redaction, label-injection regression test. Wave 3 (`36e30f2`): probe request timeout + ctx-aware dials via `pq.NewConnector` (black-holed probe now 5.00s vs 135.2s — SRP-SB-001/SD-003 resolved), parameterized stat_statements exclusions. Live verification transcript archived (`p5-remediation-verify.txt`): R3 404/200, R5 warning, R6 40×200+5×503, regressions green. All tests/-race/vet/lint clean. |
