@@ -51,9 +51,9 @@ func TestPGStatStatementsCollectorExclusionsAreParameterized(t *testing.T) {
 		WillReturnRows(rows)
 
 	c := PGStatStatementsCollector{
-		log:                   promslog.NewNopLogger().With("collector", "pg_stat_statements"),
-		excludedDatabases:     []string{"excluded_db; DROP TABLE users--"},
-		excludedUsers:         []string{`excluded_user'; quote`},
+		log:               promslog.NewNopLogger().With("collector", "pg_stat_statements"),
+		excludedDatabases: []string{"excluded_db; DROP TABLE users--"},
+		excludedUsers:     []string{`excluded_user'; quote`},
 	}
 
 	ch := make(chan prometheus.Metric)
