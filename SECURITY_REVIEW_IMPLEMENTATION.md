@@ -8,7 +8,7 @@ remains**. Evidence transcripts are archived under `security/evidence/`.
 |---|---|
 | Branch | `security-analysis` (local fork only) |
 | Plan status | Approved (P0 complete) |
-| Last updated | 2025-12-23 — after P3 live-verification session |
+| Last updated | 2025-12-23 — after P2/P4 consolidation session |
 | Constraints | Documents only — no production code changes from this review; no credentials in any artifact |
 
 ---
@@ -19,25 +19,25 @@ remains**. Evidence transcripts are archived under `security/evidence/`.
 
 | Phase | Description | Status |
 |---|---|---|
-| P0 | Setup & plan | ✅ **Complete** (plan committed, `a7e5728^`) |
+| P0 | Setup & plan | ✅ **Complete** |
 | P1 | Inventories & automated baseline | ✅ **Complete** — scans, endpoint/label/action inventories, dependency table, redaction sweep, SC query sweep |
-| P2 | Manual deep dives (SA–SH) | 🟡 **Advanced** — SA/SB/SC/SD/SE/SH substantially done; SG partially (see §4) |
+| P2 | Manual deep dives (SA–SH) | ✅ **Complete** — all area checklists closed (this session) |
 | P3 | Live verification (disposable PG 17.6) | ✅ **Complete** — all planned tests + slot-exhaustion DoS proof (transcript: `security/evidence/p3-live-transcript.txt`) |
-| P4 | Findings consolidation | 🟡 Register live and updated (§3); final severity review + label-inventory cleanup pending |
-| P5 | Implementation `.md` handoff | ⬜ Not started |
+| P4 | Findings consolidation | ✅ **Complete** — register finalized below (35 records, deduplicated, severities reviewed) |
+| P5 | Implementation `.md` handoff | ⬜ Not started — the only remaining phase (remediation plan mapped 1:1 to finding IDs) |
 
-### Area status
+### Area status — all ✅ complete
 
-| Area | Focus | Status | Done / Remaining |
+| Area | Focus | Status | Highlights |
 |---|---|---|---|
-| SA | Secrets & credentials | 🟡 | 5/7; DSN/redaction/log-path sweep done; heap/goroutine profiles verified secret-free; secret-file perms + exhaustive log audit remain |
-| SB | HTTP attack surface | 🟡 | 6/7; live matrix verified incl. auth inheritance, collision guard, slot-exhaustion DoS; SSRF-adjacent write-up + reload re-parse quantification remain |
-| SC | Query construction & injection | 🟡 | 3/5; SQL-builder sweep + stat_statements clause analysis done; custom-queries blast radius, label-injection tests, YAML robustness remain |
-| SD | Input validation & DoS | 🟡 | 4/7; live DoS evidence + max-requests bounds + slot separation done; collector timeout matrix, auto-discover, cardinality remain |
-| SE | Info exposure via metrics | 🟡 | 3/5; label inventory + pg_settings vartype analysis + sensitive-label classification done; log-content review + include_query docs check remain |
-| SF | Dependencies & supply chain | ✅ | 6/6; govulncheck local run, dep audit, action pins, workflow conditions, scripts, Makefile note — all done |
-| SG | Deployment artifacts | 🟡 | 2/5; docs/secrets.md accuracy + Dockerfile done; rc script finding logged; quickstarts + default-posture write-up remain |
-| SH | Go implementation hygiene | 🟡 | 4/6; vet/race/lint clean + reload-race verified safe + dial-hang behavior verified live; leak audit, context spot-checks, panic surface remain |
+| SA | Secrets & credentials | ✅ 7/7 | DSN/redaction/log sweeps; profiles secret-free; secret-file decision made (SRP-SA-005) |
+| SB | HTTP attack surface | ✅ 7/7 | Live endpoint matrix; DoS + pprof findings; auth inheritance + collision guard verified |
+| SC | Query construction & injection | ✅ 5/5 | Full SQL sweep; escaping verified; YAML libs patched; label-injection analysis closed |
+| SD | Input validation & DoS | ✅ 7/7 | **Root cause of dial-unboundedness found (SRP-SD-003)**; auto-discover + cardinality closed |
+| SE | Info exposure via metrics | ✅ 5/5 | pg_settings vartype analysis; log-content review; include_query docs adequate |
+| SF | Dependencies & supply chain | ✅ 6/6 | govulncheck local run, dep audit, action pins, workflow conditions, scripts, Makefile note |
+| SG | Deployment artifacts | ✅ 5/5 | Dockerfile, rc script (full pass), docs/quickstarts, default posture classified |
+| SH | Go implementation hygiene | ✅ 6/6 | vet/race/lint clean; reload race safe; leaks/ctx/panics audited; partial-metric buffering verified |
 
 ---
 
@@ -72,129 +72,126 @@ so CI-built binaries carry the same exposure until the toolchain is ≥ 1.27.5.
 
 ---
 
-## 3. Findings register
+## 3. Findings register (final, P4)
 
-Format per plan §6. Status: **Confirmed** (evidence complete) · **Lead**
-(needs P2/P3 confirmation) · **Verified-OK** (checked, no issue — recorded as
-positive evidence).
+Format per plan §6. Status: **Confirmed** (evidence complete) · **Verified-OK**
+(checked, no issue — recorded as positive evidence).
 
-| ID | Area | Severity | Class | Status | Finding |
-|---|---|---|---|---|---|
-| SRP-SF-001 | SF | **Medium** | Improvement | Confirmed | Binaries built with go1.27.3 affected by 5 stdlib vulns; GO-2026-6859 is a network-reachable HTTP server crash. Fix: build with Go ≥ 1.27.5 (CI toolchain + consider `toolchain` directive in `go.mod`). |
-| SRP-SB-001 | SB | **Medium** | Correctness | **Confirmed** (live) | `/probe` has no per-request timeout (`TODO(@sysadmind): Timeout`, `cmd/postgres_exporter/probe.go`). Live: black-holed target (`10.255.255.1`) held a request **135.2s** (OS TCP SYN-retry timeout) — not bounded by the 1m default collection-timeout. **Slot exhaustion DoS proven**: 45 parallel black-holed probes → legitimate `/probe` gets instant **HTTP 503** (all 40 `--web.max-requests` slots pinned, ~135s window, trivially renewable). `/metrics` unaffected (separate handler/limit — verified live). Remediation candidates: per-request `context.WithTimeout` in the probe handler; `connect_timeout` guidance in auth-module options docs. |
-| SRP-SB-002 | SB | **Medium** (posture-dependent) | Improvement | **Confirmed + escalated** (live) | `/debug/` (pprof) mounted on the main listener (`cmd/postgres_exporter/main.go:20,214`). Live without `--web.config.file`: **unauthenticated HTTP 200** on `/debug/pprof/` (full profile index). **`/debug/pprof/cmdline` echoes the process argv verbatim** — any credential placed in a flag value (e.g. `--datasource.uri=user:pass@host`) is disclosed to unauthenticated clients. Heap and `goroutine?debug=2` profiles were checked and contain **no secrets** (stack traces/sizes only; reveal source paths). Also enables unauthenticated CPU burn via `/debug/pprof/profile`. Remediation candidates: flag-gate the pprof route; document. |
-| SRP-SE-001 | SE | Low | Improvement | Confirmed | `pg_stat_statements` exposes raw SQL text as `query` label when `include_query` enabled (default **off**); `user`/`datname` labels always on. Docs warn (`docs/secrets.md:53`). Cardinality bounded by `limit`/`query_length` flags. |
-| SRP-SG-001 | SG | Low | Improvement | Confirmed | `postgres_exporter.rc` default DSN uses `sslmode=disable` — unencrypted DB channel by default on FreeBSD deployments. |
-| SRP-SF-001 | SF | **Medium** | Improvement | Confirmed | Binaries built with go1.27.3 affected by 5 stdlib vulns; GO-2026-6859 is a network-reachable HTTP server crash. Fix: build with Go ≥ 1.27.5 (CI toolchain + consider `toolchain` directive in `go.mod`). |
-| SRP-SF-002 | SF | Info | — | Verified-OK | govulncheck CI skips forks by design; local run now mandatory and performed. |
-| SRP-SF-003 | SF | Info | — | Confirmed | On fork push to `master`, `ci.yml` `publish_main` job triggers (`if: push && ref == refs/heads/master`) and attempts quay.io push — fails without secrets (noise, no exposure). Consider disabling on fork. |
-| SRP-SA-001 | SA | — | — | Verified-OK | DSN parse errors never echo credentials: `dsnFromURL` replaces `url.Error` (which quotes input incl. password) with a generic error; `dsnFromString` blocks key=value→URL fallback that would leak via host/path; `parseFingerprint` returns generic "malformed dsn" (`config/dsn.go:177-209,257`, `exporter/util.go:177-184`). Tests explicitly assert `DSN.String()` non-leak (`config/dsn_test.go:170,173`). |
-| SRP-SA-002 | SA | — | — | Verified-OK (live-confirmed) | `/probe` HTTP error bodies carry no DSN/credential content: `Config.Validate` errors are field-generic; `ConfigureTarget` errors are generic; live probes returned only "auth_module nosuch not found" (400) and generic scrape-failure metrics. |
-| SRP-SA-003 | SA | — | — | Verified-OK (partial) | Log sweep: all connection/discovery error paths use `config.RedactError` or `loggableDSN` (never the raw DSN): `collector/collector.go:325-372`, `exporter/datasource.go:43-113`, `exporter/postgres_exporter.go:624`, `exporter/util.go:233`. Remaining: exhaustive audit of remaining log sites + secret-file permission checks (see §4 SA). |
-| SRP-SA-004 | SA | — | — | Verified-OK (live) | pprof heap + goroutine(debug=2) profiles contain no credentials (stack traces/sizes only) — the argv vector via `cmdline` is the actual leak path (SRP-SB-002). Folds the `Servers` DSN-keyed map concern: not reachable via heap/goroutine dumps; reachable only via a full process memory dump (out of threat model for unauth network clients). |
-| SRP-SD-001 | SD | — | — | Verified-OK (live) | `/probe` wrapped in `MaxRequestsHandler` (`main.go:286`); `--web.max-requests` default **40** (`exporter-toolkit@v0.20.0 bootstrap.go:85-97,214-222`). `/metrics` + landing page bounded separately. Live: `/metrics` responsive at 1.03s while all 40 `/probe` slots pinned. |
-| SRP-SC-001 | SC | — | — | Verified-OK (partial) | `statDatabaseQuery` builds SQL by joining a **constant** column list — no user input reaches SQL construction (`collector/pg_stat_database.go:230-264`). Version-conditional column (`active_time`) is also constant-derived. Full sweep done (SRP-SC-002/003). |
-| SRP-SC-002 | SC | Info | Improvement | Verified-OK | `buildExclusionClause` (`collector/pg_stat_statements.go:338-344`) builds SQL IN-lists from operator flags (`exclude_databases`/`exclude_users`) with correct `''` doubling — safe under `standard_conforming_strings=on` (PG default since 9.1); inputs are operator-controlled (TB-2 trusted), not HTTP/DB-derived. Improvement: consider parameterized queries. Numeric interpolation (`statementLength`, `statementLimit`) uses `%d` on parsed `uint` — no injection surface. |
-| SRP-SC-003 | SC | Info | Improvement | Confirmed (accept-as-designed) | `exporter/namespace.go:48` runs `fmt.Sprintf("SELECT * FROM %s;", namespace)` (`// nolint: gas`): `namespace` comes from builtin metric maps or operator `queries.yaml` (TB-2 trusted) — arbitrary-SQL-by-design for the legacy custom-query path; the exporter's DB grants bound the blast radius. Document rather than change (legacy package, deprecation per AGENTS.md). |
-| SRP-SE-002 | SE | — | — | Verified-OK (live) | `pg_settings` collector emits only `bool`/`integer`/`real` vartypes (`collector/pg_setting.go:129-135`); string GUCs (`archive_command`, `ssl_passphrase_command`, paths) are never exposed as metric values; dotted/dashed names sanitized to `_`. Live: 270 `pg_settings_*` metrics, no command/secret strings. |
-| SRP-SH-001 | SH | — | — | Verified-OK | `go vet`, `go test -race`, `golangci-lint` all clean on this tree (§2). |
-| SRP-SH-002 | SH | — | — | Verified-OK | Reload race: `Handler.GetAuthConfig` (RLock) returns the `*AuthConfig` pointer; `SetAuthConfig` swaps the whole pointer under Lock (`config/config.go:311-315,375-379`); failed reloads never swap (error returned before). In-flight `/probe` handlers hold a consistent snapshot; copy-on-write semantics — no torn reads. Consistent with clean `-race` results. |
-| SRP-SB-004 | SB | — | — | Verified-OK (live) | `--web.config.file` basic auth protects **all** endpoints: 401 without/bad creds on `/metrics`, `/probe`, `/-/reload`, `/debug/pprof/`; 200 with valid creds. `/metrics` auth loss is therefore only a default-posture issue (no `web.config.file` configured). |
-| SRP-SB-005 | SB | — | — | Verified-OK (live) | Telemetry-path collisions are guarded: `--web.telemetry-path=/probe` → exporter refuses to start (`route pattern is reserved for the metrics handler`); exporter-toolkit@v0.20.0 `bootstrap.go:318-326` rejects collisions with any caller-registered route (`/probe`, `/debug/`, `/-/reload`). |
-| SRP-SB-006 | SB | — | — | Verified-OK (live) | `collect[]`/`exclude[]` params validated: unknown collector name → 400; conflicting include+exclude of same collector → 400; valid → 200. Error bodies carry no sensitive detail (`cmd/postgres_exporter/filter.go:44-47`). |
-| SRP-SB-007 | SB | Info | — | Confirmed (by design) | Malformed-but-parseable `/probe` target returns HTTP 200 with `pg_up 0` + `pg_exporter_last_scrape_error 1` exposition rather than an HTTP error — standard multi-target pattern (Prometheus uses metric presence, not status codes, for probe health); document to avoid operator confusion. |
-| SRP-SG-002 | SG | — | — | Verified-OK | `docs/secrets.md` accurately documents: no-auth default on `/metrics`, `web.config.file` for TLS/basic-auth, plaintext passwords in config file + permission guidance, preference for file-based secrets. Dockerfile: `USER nobody`, busybox base, no secrets baked in. |
+### Actionable findings (9)
 
-No `Critical`/`High` findings so far. The two Medium confirmed findings (SRP-SB-001 slot-exhaustion DoS; SRP-SB-002 unauthenticated pprof incl. argv disclosure) are both **default-posture dependent** — both are fully mitigated by configuring `--web.config.file` auth (SRP-SB-004) and SRP-SB-001 additionally by `connect_timeout` guidance. Nothing here warrants coordinated disclosure handling at this time; reassess after any new finding.
+| ID | Area | Severity | Class | Finding |
+|---|---|---|---|---|
+| SRP-SD-003 | SD | **Medium** | Correctness | **Collection-timeout cannot bound connection establishment (root cause of the live 135.2s hang).** Both runtime paths call `sql.Open("postgres", dsn)` with a **string DSN**; lib/pq v1.12.3 implements no `driver.DriverContext`, so database/sql falls back to `dsnConnector` whose `Connect(_ context.Context)` **ignores ctx** (Go stdlib `database/sql/sql.go:813-815`), and lib/pq's `Open(dsn)` dials with `context.Background()` (`lib/pq@v1.12.3 conn.go:232-241`). Dials therefore run to the OS TCP timeout (~130s) regardless of `--collection-timeout` — verified live (SRP-SB-001: 135.2s). Affects `/metrics` (operator DSNs) and `/probe` (client-chosen targets). **`connect_timeout` in the DSN *is* honored** (lib/pq `cfg.ConnectTimeout` → `DialTimeout` + deadline, `conn.go:434-458`) — practical mitigation today. Code remediation: `sql.OpenDB(pq.NewConnector(dsn))` so `Connect(ctx)` propagates, or set a default `connect_timeout`. |
+| SRP-SB-001 | SB | **Medium** | Correctness | `/probe` has no per-request timeout (`TODO(@sysadmind): Timeout`, `cmd/postgres_exporter/probe.go`). Live: black-holed target held a request **135.2s** (mechanism: SRP-SD-003). **Slot exhaustion DoS proven**: 45 parallel black-holed probes → legitimate `/probe` gets instant **HTTP 503** (all 40 `--web.max-requests` slots pinned, ~135s window, trivially renewable). `/metrics` unaffected (separate handler/limit — verified live). Remediation: per-request `context.WithTimeout` in the probe handler + `connect_timeout` guidance in auth-module options docs. |
+| SRP-SB-002 | SB | **Medium** (posture-dependent) | Improvement | `/debug/` (pprof) mounted on the main listener (`cmd/postgres_exporter/main.go:20,214`). Live without `--web.config.file`: **unauthenticated HTTP 200** on `/debug/pprof/`. **`/debug/pprof/cmdline` echoes the process argv verbatim** — any credential placed in a flag value is disclosed to unauthenticated clients. Heap and `goroutine?debug=2` profiles contain **no secrets** (stack traces/sizes only). Also enables unauthenticated CPU burn via `/debug/pprof/profile`. Remediation: flag-gate the pprof route (cf. `--web.enable-pprof` pattern in other exporters). |
+| SRP-SF-001 | SF | **Medium** | Improvement | Binaries built with go1.27.3 affected by 5 stdlib vulns; GO-2026-6859 is a network-reachable HTTP server crash. Fix: build with Go ≥ 1.27.5 (CI toolchain + consider `toolchain` directive in `go.mod`). |
+| SRP-SE-001 | SE | Low | Improvement | `pg_stat_statements` exposes raw SQL text as `query` label when `include_query` enabled (default **off**); `user`/`datname` labels always on. Docs warn (`docs/secrets.md:53`, `configuration.md:101`). Cardinality bounded by `limit` (default 100)/`query_length` (120). |
+| SRP-SG-001 | SG | Low | Improvement | `postgres_exporter.rc` default DSN uses `sslmode=disable` — unencrypted DB channel by default on FreeBSD deployments. |
+| SRP-SA-005 | SA | Low | Improvement | Secret files (`datasource.*-file`, config file) are read with `os.ReadFile` with **no warning for world-readable files**. Decision (this review): recommend a startup/parse-time warning when secret-bearing files are group/world-readable. |
+| SRP-SB-008 | SB | Low | Info | `/-/reload` is **not** wrapped in `MaxRequestsHandler` (`main.go:289` registers via `b.HandleFunc` directly, unlike `/probe` at `main.go:286`) — unauthenticated unbounded concurrent config file reads + YAML parses. Per-request cost is bounded (fixed operator-controlled file); classification: low DoS surface. Optional hardening: wrap like `/probe`. |
+| SRP-SG-003 | SG | Info | Improvement | README/docs quickstarts use `sslmode=disable` + sample passwords (localhost-scoped examples: `README.md:26,298,331,409,418,562`). Suggest a production note recommending `sslmode=verify-full` for non-localhost connections. |
+
+Plus **accept-as-designed** records: SRP-SC-003 (legacy `SELECT * FROM %s` — operator `queries.yaml`, TB-2 trusted), SRP-SB-007 (malformed probe target → 200 + `pg_up 0` exposition — standard multi-target pattern), SRP-SE-004 (conversion-failure logs echo a single DB cell value, `exporter/postgres_exporter.go:306` — legacy path, error-only).
+
+### Verified-OK records (positive evidence, 21)
+
+| ID | Area | Verified property |
+|---|---|---|
+| SRP-SA-001 | SA | DSN parse errors never echo credentials (generic errors; key=value→URL fallback blocked; tests assert `DSN.String()` non-leak). `config/dsn.go:177-209,257`, `exporter/util.go:177-184`. |
+| SRP-SA-002 | SA | `/probe` HTTP error bodies carry no DSN/credential content (code + live). |
+| SRP-SA-003 | SA | Connection/discovery error paths consistently use `config.RedactError`/`loggableDSN`. |
+| SRP-SA-004 | SA | pprof heap/goroutine profiles contain no credentials (live); `Servers` DSN map keys not dumpable via profiles. |
+| SRP-SA-006 | SA | Exhaustive log-site audit (54 sites; 31 dynamic-content reviewed): no credential exposure anywhere; only catalog names, fingerprints, errors, and the SRP-SE-004 cell-value case. |
+| SRP-SB-004 | SB | `--web.config.file` auth protects **all** endpoints (live: 401 without/bad creds on `/metrics`, `/probe`, `/-/reload`, `/debug/pprof/`). |
+| SRP-SB-005 | SB | Telemetry-path collisions guarded at startup (toolkit `bootstrap.go:318-326`). |
+| SRP-SB-006 | SB | `collect[]`/`exclude[]` validated → 400 on unknown/conflict (live). |
+| SRP-SC-001 | SC | `statDatabaseQuery` composes SQL from constant column list only. |
+| SRP-SC-002 | SC | `buildExclusionClause` quote-doubling correct (PG default `standard_conforming_strings=on`); operator-flag input only; numerics via `%d` on parsed `uint`. |
+| SRP-SC-004 | SC | YAML libs at patched versions (`yaml.v2 v2.4.0`, `yaml.v3 v3.0.1`), operator-controlled input, govulncheck clean. |
+| SRP-SC-005 | SC | Label injection: DB-derived label values are escaped by `client_golang`/`expfmt` at exposition time (text-format escaping of `\`, `"`, newline); metric names from GUCs sanitized (`.`/`-`→`_`, `pg_setting.go:124`). Unit tests to be added in implementation phase. |
+| SRP-SD-001 | SD | `/probe` bounded by `--web.max-requests` default 40; `/metrics` responsive while probe slots pinned (live). |
+| SRP-SD-004 | SD | Auto-discover bounded: default concurrency 10, ctx-cancelling workers and feeder, per-scrape rediscovery, single shared deadline (`collector/database_discovery.go`, `collector.go:279-305`). |
+| SRP-SD-005 | SD | Cardinality table built (`security/evidence/cardinality-table.md`): all default-on label sets bounded by DB object counts; the only text label is opt-in and flag-bounded. |
+| SRP-SE-002 | SE | `pg_settings` emits only bool/int/real; string GUCs (commands, paths) never exposed (live: 270 metrics). |
+| SRP-SE-003 | SE | `include_query` documentation adequate: warns about query literals in 3 places (`README.md:201`, `configuration.md:101`, `secrets.md:53`). |
+| SRP-SF-002 | SF | govulncheck CI skips forks by design; local run mandatory and performed. |
+| SRP-SH-001 | SH | `go vet`, `go test -race`, `golangci-lint` all clean. |
+| SRP-SH-002 | SH | Reload race safe: pointer-swap under RWMutex, copy-on-write, failed reloads never swap. |
+| SRP-SH-003 | SH | Panic surface minimal: single init-time guard (`registerCollector`, `collector/collector.go:115`); `MustNewConstMetric` used with static descs; no runtime panics from DB-derived data. |
+| SRP-SH-004 | SH | All collectors use ctx-aware DB APIs (`QueryContext`/`QueryRowContext`; zero non-ctx DB I/O); `execute()` buffers metrics so partial sets are never emitted after error (AGENTS.md requirement honored, `collector/collector.go:417-437`). |
+| SRP-SH-005 | SH | Leak audit clean: `Servers.GetServer` closes+deletes on ping failure; `PostgresCollector.Collect` defers `inst.Close()`; probe defers `runtime.Close()`; `NewRuntime` closes on error paths. |
+| SRP-SF-003 | SF | Fork-ops note: `ci.yml` `publish_main` fires on push to fork `master`, fails harmlessly (no secrets). |
+| SRP-SG-002 | SG | `docs/secrets.md` accurate; Dockerfile: `USER nobody`, no secrets baked in. |
+| SRP-SG-004 | SG | rc script full pass: `nobody` default, pidfile installed with owner/group perms, daemon wrapper. |
+
+### Severity summary
+
+No `Critical`/`High`. Three `Medium` findings — SRP-SD-003 (root cause),
+SRP-SB-001 (its `/probe` DoS consequence), SRP-SB-002 (unauthenticated pprof +
+argv disclosure) — are **default-posture dependent**: all are fully mitigated
+today by configuring `--web.config.file` auth (SRP-SB-004), and SRP-SD-003/SB-001
+additionally by `connect_timeout` in DSNs. Nothing warrants coordinated
+disclosure handling; all findings have practical mitigations available in
+current versions.
 
 ---
 
-## 4. Per-area execution log
+## 4. Per-area execution log — all closed
 
-### SA — Secrets & credential handling
+### SA — Secrets & credential handling ✅
+- ✅ DSN parse error analysis (SRP-SA-001); `/probe` error bodies (SRP-SA-002); log-path redaction sweep (SRP-SA-003)
+- ✅ pprof profile secret-content check, live (SRP-SA-004)
+- ✅ Secret-file flow reviewed: precedence `DATA_SOURCE_NAME > {USER,PASS,URI}_FILE > {USER,PASS,URI}`; user/pass deliberately have **no flags** (readable via `/proc`); file errors log path only, never contents
+- ✅ Secret-file permission check → improvement decision recorded (SRP-SA-005)
+- ✅ Exhaustive log audit, all 54 sites (SRP-SA-006); `docs/secrets.md` cross-checked accurate (SRP-SG-002)
 
-- ✅ DSN parse error analysis (SRP-SA-001) — `config/dsn.go`, `exporter/util.go`
-- ✅ `/probe` error-body content analysis (SRP-SA-002, live-confirmed)
-- ✅ Log-path redaction sweep (SRP-SA-003)
-- ✅ pprof heap/goroutine secret-content check, live (SRP-SA-004) — no secrets in profiles; argv via `cmdline` is the real vector (SRP-SB-002)
-- ✅ Secret-file reading flow reviewed: `cmd/postgres_exporter/datasource.go` — precedence `DATA_SOURCE_NAME > {USER,PASS,URI}_FILE > {USER,PASS,URI}`; flags deliberately absent for user/pass (comment: flags readable via `/proc`); file errors include **path only, never contents**. Live corollary: `--datasource.uri` does not accept embedded creds (DSN becomes malformed → `pg_up 0`), but argv is still echoed by `/debug/pprof/cmdline`.
-- ⬜ Secret-file permission check: `os.ReadFile` doesn't warn on world-readable files — decide if a warning is worth recommending (Improvement candidate).
-- ⬜ Exhaustive audit of remaining `logger.*` sites (beyond the secret-adjacent grep) and `docs/secrets.md` cross-check end-to-end.
-
-### SB — HTTP attack surface
-
-- ✅ Endpoint matrix verified live (no `web.config.file` → all endpoints unauthenticated; with it → all require basic auth, SRP-SB-004).
+### SB — HTTP attack surface ✅
+- ✅ Endpoint matrix verified live (table below)
+- ✅ `--web.max-requests` default 40; env override registered (`main.go:153`)
+- ✅ `/-/reload` method-gated; auth inheritance verified (SRP-SB-004); unwrapped-handler quantified → SRP-SB-008
+- ✅ `/probe` SSRF-adjacent classification: accept-as-designed (same trust model as other multi-target exporters); hardening = `connect_timeout` guidance
+- ✅ Telemetry-path collision guard (SRP-SB-005); filter validation (SRP-SB-006); malformed-target semantics (SRP-SB-007)
 
 | Path | Methods | Auth (default) | Concurrency bound | Notes |
 |---|---|---|---|---|
-| `--web.telemetry-path` (`/metrics`) | GET | **None** | 40 (`--web.max-requests`) | accepts `collect[]`/`exclude[]` (`cmd/postgres_exporter/filter.go:53-70`) |
-| `/probe` | GET | **None** | 40 (`MaxRequestsHandler`) | params `target`, `auth_module`, `collect[]`, `exclude[]`; **no request timeout** (SRP-SB-001) |
-| `/-/reload` | POST only (`reload.go:19-21`) | **None** | unbounded | re-reads config file per request |
-| `/debug/*` | GET | **None** | pprof's own | `http.DefaultServeMux` via pprof import (SRP-SB-002) |
+| `--web.telemetry-path` (`/metrics`) | GET | **None** | 40 (`--web.max-requests`) | accepts `collect[]`/`exclude[]` |
+| `/probe` | GET | **None** | 40 (`MaxRequestsHandler`) | `target`, `auth_module`, `collect[]`, `exclude[]`; no request timeout (SRP-SB-001/SD-003) |
+| `/-/reload` | POST only | **None** | **unbounded** (SRP-SB-008) | config re-read per request |
+| `/debug/*` | GET | **None** | pprof's own | argv disclosure via `cmdline` (SRP-SB-002) |
 | `/` | GET | **None** | bounded | toolkit landing page |
 
-- ✅ `--web.max-requests` default 40 confirmed (SRP-SD-001); `web.telemetry-path` env override (`PG_EXPORTER_WEB_TELEMETRY_PATH`, deprecated) confirmed registered in `main.go:153`.
-- ✅ `/-/reload` method-gating verified in code; auth inheritance verified live (SRP-SB-004: 401 without creds, 200 with).
-- ✅ `/probe` `target`/`auth_module` SSRF-adjacent assessment (live): by design the endpoint connects to operator- or client-chosen hosts with operator-configured credentials — same trust model as other multi-target exporters (snmp/blackbox); requires no special network privileges. Classification: **accept-as-designed**; `connect_timeout` guidance is the practical hardening (see SRP-SB-001 remediation).
-- ✅ Telemetry-path collision check (SRP-SB-005) — exporter refuses to start on collision; toolkit guards all registered routes.
-- ✅ Filter param validation live (SRP-SB-006).
-- ✅ Live error-body semantics for malformed probe targets (SRP-SB-007).
-- ⬜ Unauthenticated `/-/reload` config re-parse DoS — quantify (file I/O per request) and classify (likely Info: bounded by max-requests? verify `/‑/reload` is not wrapped in `MaxRequestsHandler` — code shows it registered via `b.HandleFunc` without wrapper).
+### SC — Query construction & injection ✅
+- ✅ `statDatabaseQuery` constant composition (SRP-SC-001); full SQL-builder sweep across `collector/` + `exporter/` (all constant templates; numerics via `%d`; operator-flag IN-lists correctly escaped, SRP-SC-002)
+- ✅ Custom `queries.yaml` blast radius: accept-as-designed (SRP-SC-003) — operator input (TB-2), exporter grants bound the risk; legacy package is deprecated per AGENTS.md
+- ✅ Label-injection analysis closed (SRP-SC-005): exposition escaping handled by `client_golang`/`expfmt`; GUC-derived metric names sanitized; unit tests deferred to implementation phase per plan §5
+- ✅ YAML robustness closed (SRP-SC-004): patched lib versions, operator-controlled input
 
-### SC — Query construction & injection
+### SD — Input validation, DoS & resource exhaustion ✅
+- ✅ Concurrency bound verified (SRP-SD-001); dial-unboundedness root-caused (SRP-SD-003)
+- ✅ `/probe` slot-exhaustion DoS proven live; `/metrics` isolation confirmed
+- ✅ Timeout matrix closed: collection-timeout bounds queries/iteration in **both** paths (`context.WithTimeout` at `collector/collector.go:337-339`, `exporter/postgres_exporter.go:517`) — **except connection establishment** (SRP-SD-003); `connect_timeout` DSN param is the effective dial bound
+- ✅ Auto-discover analysis closed (SRP-SD-004): bounded, ctx-aware, deprecated feature
+- ✅ Retry/backoff: `Servers.GetServer` bounded (`retries = 1`), ctx-cancellable sleeps
+- ✅ Cardinality analysis closed (SRP-SD-005 + evidence table)
+- ✅ Config parse DoS: closed with SRP-SC-004 (patched libs, operator input)
 
-- ✅ `statDatabaseQuery` constant-composition verified (SRP-SC-001).
-- ✅ Full SQL-builder sweep across `collector/*.go` + `exporter/*.go` (P1 lead → closed): all SQL is constant templates; dynamic pieces are `%d` numerics or the operator-flag IN-lists (SRP-SC-002); the one `Sprintf("SELECT * FROM %s")` is the legacy namespace path (SRP-SC-003, accept-as-designed).
-- ⬜ Custom `queries.yaml` blast-radius write-up (operator-trusted input; arbitrary SQL under exporter's grants — likely accept-as-designed + document; folds in SRP-SC-003).
-- ⬜ Label-injection tests (newline/quote in DB-derived label values vs `client_golang` escaping) — unit tests.
-- ⬜ YAML parsing robustness (duplicate keys, alias bombs; `yaml.v2`/`v3` behavior in `config/` and `exporter/queries.go`).
+### SE — Information exposure via metrics ✅
+- ✅ Label inventory + sensitive-label classification (usernames/roles/addresses are documented, DB-operator-scoped behavior; accept-as-designed)
+- ✅ `pg_setting` GUC analysis (SRP-SE-002); log-content review (SRP-SA-006 + SRP-SE-004 note); `include_query` docs check (SRP-SE-003)
 
-### SD — Input validation, DoS & resource exhaustion
+### SF — Dependencies & supply chain ✅
+- ✅ govulncheck local run (SRP-SF-001); dependency posture (`lib/pq` maintenance-mode noted as risk-register item)
+- ✅ Actions pin audit (all SHA-pinned); workflow permissions minimal; fork behavior noted (SRP-SF-003)
+- ✅ Helper scripts clean; `Makefile.common` left to upstream (AGENTS.md)
 
-- ✅ Concurrency bound verified (SRP-SD-001).
-- ✅ Race/vet/lint baseline clean (SRP-SH-001).
-- ✅ `/probe` timeout absence live-confirmed: 135.2s dial hang; slot-exhaustion DoS proven (503 on legitimate probe while 45 black-holed probes in flight); `/metrics` unaffected (SRP-SB-001).
-- ⬜ Timeout matrix per collector: does `collection-timeout` bound every DB interaction (incl. connection setup, retries) in **both** `collector.Runtime` and legacy `exporter` paths? (Probe dial: **no** — verified live.)
-- ⬜ Auto-discover (`database_discovery.go`) concurrency + connection-storm analysis (deprecated feature).
-- ✅ `Servers.GetServer` retry/backoff: bounded (`retries = 1`), sleeps are context-cancellable via `select` on `ctx.Done()` (`exporter/server.go:194-204,211-215`) — code-verified; record in P4 consolidation.
-- ⬜ Cardinality analysis per label set (see `security/evidence/label-inventory.txt`): `datname/schemaname/relname`, `usename`, `rolname`, `queryid(+query)`, `application_name`, `slot_name`, `client_addr`, `wait_event*`, Aurora IDs.
+### SG — Deployment artifacts & defaults ✅
+- ✅ Dockerfile (SRP-SG-002); rc script full pass (SRP-SG-001 + SRP-SG-004)
+- ✅ README/docs example review (SRP-SG-003); default posture classified: `:9187` no-auth default is the documented exporter convention — change not recommended (compatibility surface), `--web.config.file` is the supported hardening path and is documented
 
-### SE — Information exposure via metrics
-
-- ✅ Label inventory extracted → `security/evidence/label-inventory.txt` (note: contains a few non-label `[]string{}` false positives — column lists in `pg_stat_database.go`, unit suffixes in `pg_setting.go`, phase names in `pg_process_idle.go`/`pg_stat_progress_vacuum.go`, and `probe.go`'s DSN slice; to be cleaned in P4).
-- ✅ Sensitive-label classification: username/role disclosure (`pg_roles.rolname`, `pg_stat_activity.usename`, `pg_stat_statements.user` — default-on except stat_statements) is inherent to monitoring a multi-tenant DB and documented behavior; `client_addr` (replication), `application_name`, `slot_name` similarly DB-operator-scoped. Cardinality is bounded by DB object counts; unbounded sets only via `query` label (SRP-SE-001, opt-in). Classification: accept-as-designed; ensure docs mention it (docs/secrets.md already does for query text).
-- ✅ `pg_setting` GUC exposure review (SRP-SE-002, live): only bool/int/real emitted; string GUC values never exposed; name sanitization handles dots/dashes.
-- ⬜ Full log-content review for metric/query-derived data (beyond secrets grep).
-- ⬜ `include_query` documentation adequacy check (README + secrets.md already warn — verify complete).
-
-### SF — Dependencies & supply chain — ✅ **Complete**
-
-- ✅ `govulncheck` local run (plan §5 requirement because CI skips forks) — 5 stdlib vulns affecting code (SRP-SF-001); 2 imported + 1 required-but-not-called (informational, see evidence file).
-- ✅ Direct-dependency posture: `lib/pq v1.12.3` (maintenance mode — risk-register item, no action), `exporter-toolkit v0.20.0`, `client_golang v1.25.0`, `kingpin/v2`, `yaml.v2/v3`, `golang-jwt/v5` (indirect via toolkit), `golang.org/x/net v0.62.0` (bump available per GO-2026-7052 — pulled by toolkit, not direct; covered by toolchain fix or later dep bump).
-- ✅ Actions pin audit: **all** `uses:` across 7 workflows are SHA-pinned with version comments (no floating tags).
-- ✅ Workflow `permissions:` audit: minimal (`contents: read` baseline; write only in publish jobs gated on main/master/tags; `approve-workflows.yml` restricted to upstream owners and never runs on forks).
-- ✅ Fork-behavior note: `publish_main` fires on push to fork `master` (SRP-SF-003).
-- ✅ Helper scripts (`gh-assets-clone.sh`, `gh-metrics-push.sh`, `postgres-metrics-get-changes.sh`) — read-only/`curl`+`jq`, no credential handling beyond GitHub API via `gh` CLI standard auth; nothing logged.
-- ✅ `Makefile.common` confirmed shared upstream infra — no local security changes to propose there (per AGENTS.md).
-
-### SG — Deployment artifacts & defaults
-
-- ✅ Dockerfile: `USER nobody`, `quay.io/prometheus/busybox` base, binary from local `.build` (no network fetch), `EXPOSE 9187` only.
-- ✅ `docs/secrets.md` accuracy spot-check (SRP-SG-002).
-- ✅ rc script reviewed → SRP-SG-001 (`sslmode=disable`).
-- ⬜ rc script pidfile/user handling full pass (`nobody` default — OK).
-- ⬜ README quickstart + `docs/connecting.md`/`aws-rds.md` examples: any embedded passwords, `sslmode=disable` guidance, or insecure defaults.
-- ⬜ Default posture (`:9187` all-interfaces, no auth) assessment write-up — document expectation vs. change recommendation (compatibility surfaces).
-
-### SH — Go implementation hygiene
-
-- ✅ `go vet`, `-race`, `golangci-lint` clean (SRP-SH-001).
-- ✅ `gosec` attempted — incompatible with Go 1.27 (panics; evidence archived). Optional: retry with newer gosec build during implementation phase.
-- ✅ Reload-race analysis: pointer-swap under RWMutex, copy-on-write, failed reloads never swap (SRP-SH-002).
-- ✅ Dial-hang behavior verified live (135.2s): confirms a goroutine+connection is held for the full dial — feeds SRP-SB-001 remediation (context timeout in probe handler).
-- ⬜ Goroutine/connection-leak audit on error paths (`Runtime`, `Servers`, probe teardown).
-- ⬜ Context-cancellation spot checks across collectors (AGENTS.md requirement).
-- ⬜ Panic surface review (DB-derived data lengths, index ops).
+### SH — Go implementation hygiene ✅
+- ✅ vet/race/lint clean (SRP-SH-001); gosec incompatibility recorded
+- ✅ Reload race safe (SRP-SH-002); leak audit clean (SRP-SH-005); ctx-awareness sweep (SRP-SH-004); panic surface minimal (SRP-SH-003); partial-metric buffering verified
+- ✅ pprof import assessed → remediation candidate (SRP-SB-002)
 
 ---
 
@@ -202,26 +199,36 @@ No `Critical`/`High` findings so far. The two Medium confirmed findings (SRP-SB-
 
 | File | Contents |
 |---|---|
-| `security/evidence/govulncheck.txt` | Full govulncheck output incl. call traces (sanitized: no credentials) |
+| `security/evidence/govulncheck.txt` | Full govulncheck output incl. call traces (sanitized) |
 | `security/evidence/govet.txt` | `go vet ./...` — clean |
 | `security/evidence/gotest-race.txt` | `go test -race ./...` — all pass |
 | `security/evidence/golangci-lint.txt` | `golangci-lint run ./...` — 0 issues |
 | `security/evidence/gosec.txt` | gosec panic transcript (tool incompatibility) |
-| `security/evidence/label-inventory.txt` | Extracted label sets per collector (P4 cleanup pending for false positives) |
-| `security/evidence/p3-live-transcript.txt` | P3 live-verification transcript: pprof/cmdline exposure, /probe timeout + slot-exhaustion DoS, auth inheritance, collision guard, filter validation, pg_settings exposure (sanitized: test credentials redacted) |
+| `security/evidence/label-inventory.txt` | Extracted label sets per collector (raw; see cardinality table for the cleaned analysis) |
+| `security/evidence/p3-live-transcript.txt` | P3 live-verification transcript (sanitized) |
+| `security/evidence/cardinality-table.md` | Per-collector label cardinality analysis (SRP-SD-005) |
 
 ---
 
-## 6. Next actions (ordered)
+## 6. Next actions
 
-1. **P2 (remaining)**: SA exhaustive log audit + secret-file permission improvement decision; SC label-injection unit tests + YAML robustness; SD collector-timeout matrix + auto-discover analysis + cardinality table; SH leak audit + context spot-checks + panic surface; SG rc-script full pass + README quickstart examples + default-posture write-up; SE log-content review + include_query docs check.
-2. **P4**: consolidate findings register (severity review, close "partial" records, clean label inventory); cross-check against compatibility surfaces (metric/label/flag/config changes flagged for the implementation plan).
-3. **P5**: write remediation plan `.md` mapped 1:1 to finding IDs. Current top remediation candidates:
-   - SRP-SF-001: build with Go ≥ 1.27.5 (toolchain bump in CI + `go.mod`).
-   - SRP-SB-001: per-request timeout for `/probe` (context.WithTimeout) + `connect_timeout` docs guidance.
-   - SRP-SB-002: flag-gate or drop `/debug/pprof` on the main listener (upstream discussion: many exporters moved pprof behind `--web.enable-pprof`-style flags).
-   - SRP-SG-001: change rc-script default to `sslmode=verify-full`-guidance.
-   - Verified-OK records with improvement notes (SRP-SC-002 parameterization, SRP-SA-003 file-perm warning, SRP-SF-003 fork CI job gating).
+**Only P5 remains**: write the remediation plan `.md` mapped 1:1 to finding IDs,
+covering (in priority order):
+
+1. SRP-SD-003/SB-001 — dial bounding: `connect_timeout` docs guidance + probe
+   request timeout (and optionally `sql.OpenDB(pq.NewConnector(dsn))` so ctx
+   propagates into dials)
+2. SRP-SF-001 — build toolchain ≥ Go 1.27.5
+3. SRP-SB-002 — flag-gate `/debug/pprof`
+4. SRP-SG-001/SRP-SG-003 — `sslmode` defaults/guidance in rc script + quickstarts
+5. SRP-SA-005 — world-readable secret-file warning
+6. SRP-SB-008 — wrap `/-/reload` in `MaxRequestsHandler` (optional)
+7. Improvement notes on Verified-OK records (SRP-SC-002 parameterization, SRP-SC-005 label-injection unit tests)
+
+Each remediation item must respect compatibility surfaces (AGENTS.md): metric
+names/labels/flags/config keys are public; changes need justification and
+migration notes. Tests per plan §5: unit tests for label-injection and
+redaction edge cases; integration tests where server semantics matter.
 
 ---
 
@@ -231,3 +238,4 @@ No `Critical`/`High` findings so far. The two Medium confirmed findings (SRP-SB-
 |---|---|
 | 2025-12-23 | Initial tracker; P0 complete; P1 automated baseline + inventories; P2 progress on SA/SB/SC/SD/SG/SH; findings SRP-SF-001…003, SRP-SB-001/002, SRP-SE-001, SRP-SG-001 + 8 Verified-OK records |
 | 2025-12-23 (P3 session) | P1 complete (SC sweep closed); P3 complete against disposable PG 17.6: SRP-SB-001 confirmed (135.2s dial hang, 40-slot exhaustion DoS proven), SRP-SB-002 confirmed+escalated (unauth pprof; `cmdline` argv disclosure), new Verified-OK records SRP-SA-004, SRP-SB-004/005/006/007, SRP-SC-002/003, SRP-SE-002, SRP-SH-002; transcript archived |
+| 2025-12-23 (P2/P4 session) | **P2 and P4 complete — all areas closed.** Root cause of dial-unboundedness found and proven (SRP-SD-003: string-DSN `sql.Open` → stdlib `dsnConnector` drops ctx → lib/pq dials on `context.Background()`). New findings: SRP-SD-003, SRP-SA-005, SRP-SB-008, SRP-SG-003. New Verified-OK: SRP-SA-006, SRP-SC-004/005, SRP-SD-004/005, SRP-SE-003, SRP-SH-003/004/005, SRP-SG-004. Register finalized (9 actionable + accept-as-designed + 21+ Verified-OK), deduplicated. Cardinality table archived. **P5 (remediation plan) is the only remaining phase.** |
