@@ -1,6 +1,6 @@
 change_type: enhancement
 component: all
-note: Add docs/security.md (operator hardening guide: threat surface, sslmode semantics, connect_timeout, endpoint exposure, slot bounding, baselines, checklist); fix flag-table drift (reload IS bounded by --web.max-requests; document --web.enable-pprof).
+note: Add docs/security.md, an operator hardening guide covering the threat surface, sslmode semantics, connect_timeout, endpoint exposure, slot bounding, baselines, and a checklist, and fix flag-table drift (reload IS bounded by --web.max-requests; document --web.enable-pprof).
 issues: [17]
 subtext: |-
   The security-relevant knobs were previously scattered across pages;
