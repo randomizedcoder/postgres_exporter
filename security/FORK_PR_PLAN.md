@@ -58,19 +58,19 @@ Status legend: ◻ planned · 🔀 surgery (extracting hunks) · ✅ local gates
 
 | # | Branch | Items | Content | Based on | Status | PR |
 |---|---|---|---|---|---|---|
-| 1 | `security/r2-toolchain-1.27.5` | R2 | `go.mod` toolchain, `integration.yml` builder image, `.chloggen/go-toolchain-1.27.5.yaml`, `security/evidence/govulncheck-after.txt` | master | ◻ | — |
-| 2 | `security/r3-pprof-flag-gate` | R3 | `main.go` (pprof hunks), `pprof_test.go`, README flag docs, `.chloggen/pprof-flag-gate.yaml` | master | ◻ | — |
-| 3 | `security/r6-reload-max-requests` | R6 | `main.go` (reload hunk), `.chloggen/reload-max-requests.yaml` | master | ◻ | — |
-| 4 | `security/r5-secret-file-perms-warning` | R5 | `config/config.go`, `config/warn_test.go`, `datasource.go`, `datasource_perms_test.go`, chloggen | master | ◻ | — |
-| 5 | `security/r8-no-cell-values-in-logs` | R8 | `exporter/postgres_exporter.go` (R8 hunks), chloggen | master | ◻ | — |
-| 6 | `security/r9-label-injection-test` | R9 | `collector/label_injection_test.go` (new file only) | master | ◻ | — |
-| 7 | `security/r10-statements-exclusion-parameters` | R10 | `pg_stat_statements.go`, `pg_stat_statements_exclude_test.go`, `pg_stat_statements_test.go`, chloggen | master | ◻ | — |
-| 8 | `security/r1c-connect-timeout-sslmode-docs` | R1c | `docs/connecting.md` + `docs/secrets.md` (**a3a8d6a state**, pre-R1b wording) + `.chloggen/connect-timeout-sslmode-docs.yaml` (a3a8d6a state) | master | ◻ | — |
-| 9 | `security/r4-rc-script-sslmode` | R4 | `postgres_exporter.rc`, `.chloggen/rc-script-sslmode.yaml` | master | ◻ | — |
-| 10 | `security/r7-quickstart-sslmode` | R7 | `README.md` (R7 hunks), `docs/docker.md`, `docs/getting-started.md` | master | ◻ | — |
-| 11 | `security/r1-probe-timeout-ctx-dial` | R1a+R1b | `probe.go`, `filter.go`, `collector/collector.go`, `collector/instance.go`, `exporter/server.go`, `exporter/postgres_exporter.go` (R1a hunks), `scrape_context_test.go`, `.chloggen/probe-request-timeout.yaml`, R1b's revision of `connecting.md` + chloggen wording | stacked on #8 | ◻ | — |
-| 12 | `security/operator-security-docs` | docs | `docs/security.md`, `docs/README.md`, `docs/configuration.md` drift fix (content of `0627fff` minus `security/README.md`) | stacked on #11 | ◻ | — |
-| 13 | `security/review-record` | record | `SECURITY_*.md` × 3, evidence transcripts, `security/README.md` + integrity manifest, R-item → PR-number map appended to the remediation plan, this document | stacked on #12 | ◻ | — |
+| 1 | `security/r2-toolchain-1.27.5` | R2 | `go.mod` toolchain, `integration.yml` builder image, `.chloggen/go-toolchain-1.27.5.yaml`, `security/evidence/govulncheck-after.txt` | master | 🔁 open | #1 |
+| 2 | `security/r3-pprof-flag-gate` | R3 | `main.go` (pprof hunks), `pprof_test.go`, README flag docs, `.chloggen/pprof-flag-gate.yaml` | master | 🔁 open | #2 |
+| 3 | `security/r6-reload-max-requests` | R6 | `main.go` (reload hunk), `.chloggen/reload-max-requests.yaml` | master | 🔁 open | #3 |
+| 4 | `security/r5-secret-file-perms-warning` | R5 | `config/config.go`, `config/warn_test.go`, `datasource.go`, `datasource_perms_test.go`, chloggen | master | 🔁 open | #4 |
+| 5 | `security/r8-no-cell-values-in-logs` | R8 | `exporter/postgres_exporter.go` (R8 hunks), chloggen | master | 🔁 open | #5 |
+| 6 | `security/r9-label-injection-test` | R9 | `collector/label_injection_test.go` (new file only) | master | 🔁 open | #6 |
+| 7 | `security/r10-statements-exclusion-parameters` | R10 | `pg_stat_statements.go`, `pg_stat_statements_exclude_test.go`, `pg_stat_statements_test.go`, chloggen | master | 🔁 open | #7 |
+| 8 | `security/r1c-connect-timeout-sslmode-docs` | R1c | `docs/connecting.md` + `docs/secrets.md` (**a3a8d6a state**, pre-R1b wording) + `.chloggen/connect-timeout-sslmode-docs.yaml` (a3a8d6a state) | master | 🔁 open | #8 |
+| 9 | `security/r4-rc-script-sslmode` | R4 | `postgres_exporter.rc`, `.chloggen/rc-script-sslmode.yaml` | master | 🔁 open | #9 |
+| 10 | `security/r7-quickstart-sslmode` | R7 | `README.md` (R7 hunks), `docs/docker.md`, `docs/getting-started.md` | master | 🔁 open | #10 |
+| 11 | `security/r1-probe-timeout-ctx-dial` | R1a+R1b | `probe.go`, `filter.go`, `collector/collector.go`, `collector/instance.go`, `exporter/server.go`, `exporter/postgres_exporter.go` (R1a hunks), `scrape_context_test.go`, `.chloggen/probe-request-timeout.yaml`, R1b's revision of `connecting.md` + chloggen wording | stacked on #8 | 🔁 open | #11 |
+| 12 | `security/operator-security-docs` | docs | `docs/security.md`, `docs/README.md`, `docs/configuration.md` drift fix (content of `0627fff` minus `security/README.md`) | stacked on #11 | 🔁 open | #12 |
+| 13 | `security/review-record` | record | `SECURITY_*.md` × 3, evidence transcripts, `security/README.md` + integrity manifest, R-item → PR-number map appended to the remediation plan, this document | stacked on #12 | 🔀 | — |
 
 **Merge order**: #1 first → #2–#10 in any order → #11 → #12 → #13.
 
@@ -148,3 +148,16 @@ ship together.
   once · D3 ship now**, with the standing constraint that nothing goes to
   upstream — the campaign prepares the fixes inside the fork only.
   Branch surgery begins.
+
+- **2025-12-23** — Branch surgery executed. All 12 branches created (whole-file
+  checkouts from pinned commits; hunk surgery for `main.go` R3/R6,
+  `exporter/postgres_exporter.go` R8/R1a, `README.md` R7/R3); every branch
+  passed `go build`/`go vet`/`go test -race` locally before push. Pushed to
+  the fork and PRs opened (D2: all at once): #1 r2-toolchain · #2 r3-pprof ·
+  #3 r6-reload · #4 r5-secret-perms · #5 r8-cell-values · #6 r9-label-test ·
+  #7 r10-statements-params · #8 r1c-docs · #9 r4-rc-sslmode · #10
+  r7-quickstart · #11 r1-probe-timeout-ctx-dial (base: #8 branch) · #12
+  operator-security-docs (base: #11 branch). chloggen `issues:` filled on
+  every branch; entries created for #6 and #10 which had none. PR bodies use
+  the finding/change/verification/compatibility template. Nothing sent
+  upstream.
