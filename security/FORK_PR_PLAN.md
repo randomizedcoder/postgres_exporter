@@ -70,7 +70,7 @@ Status legend: ◻ planned · 🔀 surgery (extracting hunks) · ✅ local gates
 | 10 | `security/r7-quickstart-sslmode` | R7 | `README.md` (R7 hunks), `docs/docker.md`, `docs/getting-started.md` | master | 🔁 open | #10 |
 | 11 | `security/r1-probe-timeout-ctx-dial` | R1a+R1b | `probe.go`, `filter.go`, `collector/collector.go`, `collector/instance.go`, `exporter/server.go`, `exporter/postgres_exporter.go` (R1a hunks), `scrape_context_test.go`, `.chloggen/probe-request-timeout.yaml`, R1b's revision of `connecting.md` + chloggen wording | stacked on #8 | 🔁 open | #11 |
 | 12 | `security/operator-security-docs` | docs | `docs/security.md`, `docs/README.md`, `docs/configuration.md` drift fix (content of `0627fff` minus `security/README.md`) | stacked on #11 | 🔁 open | #12 |
-| 13 | `security/review-record` | record | `SECURITY_*.md` × 3, evidence transcripts, `security/README.md` + integrity manifest, R-item → PR-number map appended to the remediation plan, this document | stacked on #12 | 🔀 | — |
+| 13 | `security/review-record` | record | `SECURITY_*.md` × 3, evidence transcripts, `security/README.md` + integrity manifest, R-item → PR-number map appended to the remediation plan, this document | stacked on #12 | 🔁 open | #13 |
 
 **Merge order**: #1 first → #2–#10 in any order → #11 → #12 → #13.
 
@@ -161,3 +161,12 @@ ship together.
   every branch; entries created for #6 and #10 which had none. PR bodies use
   the finding/change/verification/compatibility template. Nothing sent
   upstream.
+- **2025-12-23** — Branch #13 (`security/review-record`) created on top of
+  #12, gates green, pushed; **PR #13** opened (base: #12 branch) and its
+  chloggen entry references it. Campaign fully staged: 13/13 branches
+  pushed, 13 PRs open in the fork, nothing upstream. Awaiting owner review
+  and merges (squash, per D1) in the order: #1 → #2–#10 (any order) → #11
+  → #12 → #13. GitHub auto-retargets the stacked PRs (#11, #12, #13) to
+  master as their bases merge; after each squash-merge, refresh stacked
+  branches onto updated master before merging the next (the post-merge
+  checklist below governs).
