@@ -68,7 +68,7 @@ Status legend: ◻ planned · 🔀 surgery (extracting hunks) · ✅ local gates
 | 8 | `security/r1c-connect-timeout-sslmode-docs` | R1c | `docs/connecting.md` + `docs/secrets.md` (**a3a8d6a state**, pre-R1b wording) + `.chloggen/connect-timeout-sslmode-docs.yaml` (a3a8d6a state) | master | 🔁 open | #8 |
 | 9 | `security/r4-rc-script-sslmode` | R4 | `postgres_exporter.rc`, `.chloggen/rc-script-sslmode.yaml` | master | 🔁 open | #9 |
 | 10 | `security/r7-quickstart-sslmode` | R7 | `README.md` (R7 hunks), `docs/docker.md`, `docs/getting-started.md` | master | 🔁 open | #10 |
-| 11 | `security/r1-probe-timeout-ctx-dial` | R1a+R1b | `probe.go`, `filter.go`, `collector/collector.go`, `collector/instance.go`, `exporter/server.go`, `exporter/postgres_exporter.go` (R1a hunks), `scrape_context_test.go`, `.chloggen/probe-request-timeout.yaml`, R1b's revision of `connecting.md` + chloggen wording | stacked on #8 | 🔁 open | #11 |
+| 11 | `security/r1-bounded-dials` (renamed from `security/r1-probe-timeout-ctx-dial`) | R1a+R1b | `probe.go`, `filter.go`, `collector/collector.go`, `collector/instance.go`, `exporter/server.go`, `exporter/postgres_exporter.go` (R1a hunks), `scrape_context_test.go`, `.chloggen/probe-request-timeout.yaml`, R1b's revision of `connecting.md` + chloggen wording | stacked on #8 | 🔁 open | #16 |
 | 12 | `security/operator-security-docs` | docs | `docs/security.md`, `docs/README.md`, `docs/configuration.md` drift fix (content of `0627fff` minus `security/README.md`) | stacked on #11 | 🔁 open | #12 |
 | 13 | `security/review-record` | record | `SECURITY_*.md` × 3, evidence transcripts, `security/README.md` + integrity manifest, R-item → PR-number map appended to the remediation plan, this document | stacked on #12 | 🔁 open | #13 |
 
@@ -170,3 +170,29 @@ ship together.
   master as their bases merge; after each squash-merge, refresh stacked
   branches onto updated master before merging the next (the post-merge
   checklist below governs).
+
+- **2025-12-23 (CI phase)** — Two real issues surfaced by fork CI and fixed:
+  1. **gofmt**: PR #7's Go-tests job failed on `common-style` —
+     `collector/pg_stat_statements_exclude_test.go` was committed
+     unformatted in Wave 3 (local gates never ran `make common-style`;
+     golangci-lint does not include gofmt). Fixed on the branch and on
+     `security-analysis`; PR #7 subsequently all-green.
+  2. **Stacked-PR merge-ref poisoning**: PR #11 (R1) had *zero* workflow
+     runs for any push. Root cause: the chloggen `issues:` fill commits,
+     pushed after branch creation, rewrote the same line of
+     `.chloggen/connect-timeout-sslmode-docs.yaml` on BOTH the base
+     (#8's branch) and the head (#11's branch) after they had diverged →
+     PR `mergeable=CONFLICTING` → GitHub cannot build the merge ref that
+     `pull_request` workflows run against → no runs, on every push
+     (recreated PRs #14/#15 reproduced it identically; a control push on
+     an unrelated branch got runs instantly, isolating the cause).
+     **Fix**: rebuilt the stacked branches cleanly on their (filled)
+     bases — exactly the "refresh stacked branches" step this plan
+     prescribes pre-merge: R1 branch renamed `security/r1-bounded-dials`,
+     single clean commit on #8's tip → **PR #16** (mergeable, 4 runs);
+     #12's branch rebuilt on R1's tip; #13 to follow. PRs #11/#14/#15
+     closed (superseded).
+     **Campaign lesson**: fill chloggen `issues:` *before* opening stacked
+     PRs, or rebase/refresh stacked branches after any post-creation
+     commit on their base — and check `mergeable != CONFLICTING` before
+     debugging missing CI.
