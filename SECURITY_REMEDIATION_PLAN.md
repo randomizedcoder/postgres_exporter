@@ -193,6 +193,12 @@ breaking them; where a default changes, it is called out explicitly.
 - ✅ `govulncheck ./...` clean at go1.27.5 (R2);
   archived as `security/evidence/govulncheck-after.txt`.
 - ✅ `go vet`, `go test -race ./...`, `golangci-lint run` clean.
+- ✅ PG 13–18 integration matrix (CI equivalent of
+  `.github/workflows/integration.yml`): `go test -count=1 -race -tags
+  integration ./...` against disposable postgres 13.22 / 14.19 / 15.14 /
+  16.10 / 17.6 / 18.1 containers — all 5 packages `ok` on every version.
+  Exercises the `pq.NewConnector` connection path and the `$N`-parameterized
+  `stat_statements` SQL against real servers across the supported range.
 - ✅ No credentials in any new artifact, log, or test fixture (AGENTS.md) —
   sweep of committed files for the disposable test passwords used in the P3
   and P5 environments (both rotated/torn down): 0 occurrences.
