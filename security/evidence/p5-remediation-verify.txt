@@ -1,0 +1,78 @@
+# P5 Remediation Verification Transcript
+# Date: 2025-12-23. Environment: local, Go 1.27.5 build of branch
+# `security-analysis` @ 36e30f2, disposable postgres:17.6 (127.0.0.1:55432,
+# user `exporter`, password redacted as <test-pass>). All teardown complete.
+
+Binary built with: go build -o postgres_exporter ./cmd/postgres_exporter
+
+## R1a/R1b — probe request timeout + ctx-aware dial (SRP-SB-001/SRP-SD-003)
+
+Exporter: --collection-timeout=5s, --web.max-requests default (40).
+
+  $ curl -o /dev/null -w '%{http_code} %{time_total}' \
+      '/probe?target=10.255.255.1:5432'
+  200 5.000965s            <- bounded by collection timeout; was 135.2s in P3
+
+Exporter log (native + legacy paths both abort the dial at the deadline):
+  level=ERROR source=collector.go:333 msg="Error opening connection to database"
+      target="postgresql://exporter:******@10.255.255.1:5432?sslmode=disable"
+      err="error querying postgresql version: dial tcp 10.255.255.1:5432: i/o timeout"
+  level=ERROR source=postgres_exporter.go:633 msg="error scraping dsn"
+      err="... context deadline exceeded"
+
+Slot-exhaustion retest (45 black-holed probes, legit probe 2s in):
+  5x503 (excess past --web.max-requests), 40x200 after ~5s each,
+  legit probe during saturation: 503 (window is now one collection timeout,
+  previously ~135s per slot; sustained saturation still 503s excess requests,
+  which is the documented purpose of --web.max-requests).
+
+Unit regression test (CI-runnable, no network dependency on timing):
+  TestHandleProbeBoundedByCollectionTimeout (500ms timeout) => PASS in 0.50s
+  TestBindScrapeContext => PASS
+
+## R3 — pprof flag gate (SRP-SB-002)
+
+  $ curl -o /dev/null -w '%{http_code}' /debug/pprof/     # no flag
+  404
+  (restart with --web.enable-pprof)
+  $ curl -o /dev/null -w '%{http_code}' /debug/pprof/
+  200
+
+## R5 — world-readable secret file warning (SRP-SA-005)
+
+Pass file mode 0644; exporter logs:
+  level=WARN source=config.go:361 msg="Secret-bearing file is readable by
+  group or others; restrict it to the exporter's user, e.g. chmod 600"
+  file=/tmp/p5/pass mode=0644
+  (path + mode only; file contents never logged — verified by grep)
+
+## R6 — /-/reload bounded by max-requests (SRP-SB-008)
+
+With a small config, 45 concurrent reloads all returned 200 (each reload is
+~ms; the limit never trips). With a 30k-line config (~6000 auth_modules) so
+each reload takes long enough to overlap:
+
+  $ seq 45 | xargs -P 45 -I{} curl -X POST /-/reload
+  40 x 200
+   5 x 503                 <- MaxRequestsHandler bound now applies
+
+## Regressions
+
+  /metrics -> 200, pg_up 1 (single-target path against real PG)
+  /probe?target=127.0.0.1:55432/postgres&auth_module=verify -> pg_up 1
+      + 96 pg_stat_database_* native metrics (probe path fully working)
+  /probe without auth_module -> pg_up 0 (expected: probe credentials come
+      only from auth modules)
+  All DSNs in logs appear redacted (******) — SRP-SA-001..004 properties hold.
+
+## R2 — toolchain (SRP-SF-001)
+
+  govulncheck ./...  ->  "No vulnerabilities found.
+                          Your code is affected by 0 vulnerabilities."
+  (see security/evidence/govulncheck-after.txt; was 5 affecting at go1.27.3)
+
+## Verdict
+
+All remediation items behave as designed. No metric names, labels, or flag
+semantics changed except: /debug/* now requires --web.enable-pprof
+(documented, .chloggen/pprof-flag-gate.yaml).

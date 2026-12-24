@@ -1,0 +1,97 @@
+=== Symbol Results ===
+
+Vulnerability #1: GO-2026-7052
+    Excessive CPU usage in ReverseProxy when forwarding many trailers in
+    net/http/httputil
+  More info: https://pkg.go.dev/vuln/GO-2026-7052
+  Module: golang.org/x/net
+    Found in: golang.org/x/net@v0.62.0
+    Fixed in: golang.org/x/net@v0.64.0
+
+  Standard library
+    Found in: net/http/internal/http2@go1.27.3
+    Fixed in: net/http/internal/http2@go1.27.5
+    Example traces found:
+      #1: collector/pg_stat_database.go:268:2: collector.PGStatDatabaseCollector.Update calls sql.Rows.Close, which eventually calls http2.Server.GracefulShutdown
+      #2: collector/pg_stat_database.go:268:2: collector.PGStatDatabaseCollector.Update calls sql.Rows.Close, which eventually calls http2.Server.GracefulShutdown
+      #3: cmd/postgres_exporter/main.go:156:19: postgres_exporter.main calls bootstrap.Runner.Run, which eventually calls http2.Server.ServeConn
+      #4: cmd/postgres_exporter/main.go:156:19: postgres_exporter.main calls bootstrap.Runner.Run, which eventually calls http2.Server.ServeConn
+      #5: exporter/postgres_exporter.go:163:14: exporter.DumpMaps calls fmt.Printf, which eventually calls http2.bufferedWriterTimeoutWriter.Write
+      #6: exporter/postgres_exporter.go:163:14: exporter.DumpMaps calls fmt.Printf, which eventually calls http2.bufferedWriterTimeoutWriter.Write
+      #7: exporter/postgres_exporter.go:163:14: exporter.DumpMaps calls fmt.Printf, which eventually calls http2.chunkWriter.Write
+      #8: exporter/postgres_exporter.go:163:14: exporter.DumpMaps calls fmt.Printf, which eventually calls http2.chunkWriter.Write
+      #9: cmd/postgres_exporter/main.go:166:16: postgres_exporter.main calls fmt.Fprintln, which calls http2.responseWriter.Write
+      #10: cmd/postgres_exporter/main.go:166:16: postgres_exporter.main calls fmt.Fprintln, which calls http2.responseWriter.Write
+      #11: cmd/postgres_exporter/main.go:156:19: postgres_exporter.main calls bootstrap.Runner.Run, which eventually calls http2.responseWriter.WriteHeader
+      #12: cmd/postgres_exporter/main.go:156:19: postgres_exporter.main calls bootstrap.Runner.Run, which eventually calls http2.responseWriter.WriteHeader
+      #13: config/redact.go:193:52: config.encodedForms calls strings.Replacer.Replace, which eventually calls http2.responseWriter.WriteString
+      #14: config/redact.go:193:52: config.encodedForms calls strings.Replacer.Replace, which eventually calls http2.responseWriter.WriteString
+      #15: exporter/postgres_exporter.go:163:14: exporter.DumpMaps calls fmt.Printf, which eventually calls http2.responseWriterState.declareTrailer
+      #16: exporter/postgres_exporter.go:163:14: exporter.DumpMaps calls fmt.Printf, which eventually calls http2.responseWriterState.declareTrailer
+
+Vulnerability #2: GO-2026-7039
+    Small field names can pin large Content-Disposition headers in memory in
+    mime/multipart
+  More info: https://pkg.go.dev/vuln/GO-2026-7039
+  Standard library
+    Found in: mime/multipart@go1.27.3
+    Fixed in: mime/multipart@go1.27.5
+    Example traces found:
+      #1: cmd/postgres_exporter/main.go:156:19: postgres_exporter.main calls bootstrap.Runner.Run, which eventually calls multipart.Reader.ReadForm
+
+Vulnerability #3: GO-2026-7038
+    Excessive memory consumption from unused JSON errors in decoding in
+    encoding/json
+  More info: https://pkg.go.dev/vuln/GO-2026-7038
+  Standard library
+    Found in: encoding/json@go1.27.3
+    Fixed in: encoding/json@go1.27.5
+    Example traces found:
+      #1: cmd/postgres_exporter/main.go:166:16: postgres_exporter.main calls fmt.Fprintln, which eventually calls json.Marshal
+      #2: cmd/postgres_exporter/main.go:166:16: postgres_exporter.main calls fmt.Fprintln, which eventually calls json.Marshal
+      #3: collector/collector.go:192:46: collector.NewPostgresCollector calls slog.Logger.With, which eventually calls json.MarshalEncode
+      #4: collector/collector.go:192:46: collector.NewPostgresCollector calls slog.Logger.With, which eventually calls json.MarshalEncode
+
+Vulnerability #4: GO-2026-7037
+    Excessive allocations in media type parsing in net/http, net/http/httputil,
+    and mime/multipart
+  More info: https://pkg.go.dev/vuln/GO-2026-7037
+  Standard library
+    Found in: net/http@go1.27.3
+    Fixed in: net/http@go1.27.5
+    Example traces found:
+      #1: cmd/postgres_exporter/main.go:156:19: postgres_exporter.main calls bootstrap.Runner.Run, which eventually calls http.Request.FormValue
+      #2: cmd/postgres_exporter/main.go:156:19: postgres_exporter.main calls bootstrap.Runner.Run, which eventually calls multipart.Reader.ReadForm
+
+Vulnerability #5: GO-2026-6859
+    HTTP/1 server crash due to MaxBytesReader header race in net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6859
+  Standard library
+    Found in: net/http@go1.27.3
+    Fixed in: net/http@go1.27.4
+    Example traces found:
+      #1: exporter/postgres_exporter.go:163:14: exporter.DumpMaps calls fmt.Printf, which eventually calls http.CanonicalHeaderKey
+      #2: cmd/postgres_exporter/main.go:20:2: postgres_exporter.init calls pprof.init, which eventually calls http.HandleFunc
+      #3: cmd/postgres_exporter/main.go:156:19: postgres_exporter.main calls bootstrap.Runner.Run, which eventually calls http.ServeMux.Handle
+      #4: cmd/postgres_exporter/main.go:156:19: postgres_exporter.main calls bootstrap.Runner.Run, which eventually calls http.Server.Serve
+      #5: cmd/postgres_exporter/main.go:156:19: postgres_exporter.main calls bootstrap.Runner.Run, which eventually calls http.Server.ServeTLS
+      #6: exporter/postgres_exporter.go:163:14: exporter.DumpMaps calls fmt.Printf, which eventually calls http.body.Read
+      #7: exporter/postgres_exporter.go:163:14: exporter.DumpMaps calls fmt.Printf, which eventually calls http.bodyEOFSignal.Read
+      #8: collector/pg_stat_database.go:268:2: collector.PGStatDatabaseCollector.Update calls sql.Rows.Close, which eventually calls http.bodyLocked.Read
+      #9: exporter/postgres_exporter.go:163:14: exporter.DumpMaps calls fmt.Printf, which eventually calls http.checkConnErrorWriter.Write
+      #10: exporter/postgres_exporter.go:163:14: exporter.DumpMaps calls fmt.Printf, which eventually calls http.chunkWriter.Write
+      #11: exporter/postgres_exporter.go:163:14: exporter.DumpMaps calls fmt.Printf, which eventually calls http.connReader.Read
+      #12: exporter/postgres_exporter.go:163:14: exporter.DumpMaps calls fmt.Printf, which eventually calls http.expectContinueReader.Read
+      #13: exporter/postgres_exporter.go:163:14: exporter.DumpMaps calls fmt.Printf, which eventually calls http.loggingConn.Read
+      #14: exporter/postgres_exporter.go:163:14: exporter.DumpMaps calls fmt.Printf, which eventually calls http.loggingConn.Write
+      #15: collector/pg_stat_database.go:268:2: collector.PGStatDatabaseCollector.Update calls sql.Rows.Close, which eventually calls http.maxBytesReader.Read
+      #16: config/redact.go:193:52: config.encodedForms calls strings.Replacer.Replace, which eventually calls http.onceCloseListener.Close
+      #17: cmd/postgres_exporter/main.go:166:16: postgres_exporter.main calls fmt.Fprintln, which calls http.response.Write
+      #18: config/redact.go:193:52: config.encodedForms calls strings.Replacer.Replace, which eventually calls http.response.WriteString
+      #19: cmd/postgres_exporter/main.go:166:16: postgres_exporter.main calls fmt.Fprintln, which calls http.timeoutWriter.Write
+
+Your code is affected by 5 vulnerabilities from the Go standard library.
+This scan also found 2 vulnerabilities in packages you import and 1
+vulnerability in modules you require, but your code doesn't appear to call these
+vulnerabilities.
+Use '-show verbose' for more details.
