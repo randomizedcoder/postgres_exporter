@@ -308,14 +308,22 @@ func (p PostgresCollector) Describe(ch chan<- *prometheus.Desc) {
 
 // Collect implements the prometheus.Collector interface.
 func (p PostgresCollector) Collect(ch chan<- prometheus.Metric) {
+	p.CollectWithContext(context.Background(), ch)
+}
+
+// CollectWithContext is Collect with the timeout's parent context supplied by
+// the caller. HTTP handlers pass their request context, so the scrape is
+// aborted when the client goes away; the per-collection timeout still
+// applies on top of it. ctx also bounds connection establishment: a target
+// that accepts nothing cannot hold the scrape past the deadline.
+func (p PostgresCollector) CollectWithContext(ctx context.Context, ch chan<- prometheus.Metric) {
 	if p.closed.Load() {
 		return
 	}
 	// copy the instance so that concurrent scrapes have independent instances
 	inst := p.instance.copy()
 
-	// Eventually, connect this to the http scraping context
-	ctx, cancel := context.WithTimeout(context.Background(), p.CollectionTimeout)
+	ctx, cancel := context.WithTimeout(ctx, p.CollectionTimeout)
 	defer cancel()
 
 	// Set up the database connection for the collector.
