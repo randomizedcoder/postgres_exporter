@@ -1,0 +1,12 @@
+change_type: breaking
+component: web
+note: The /debug/pprof endpoints are no longer served by default; enable them with --web.enable-pprof.
+issues: [2]
+subtext: |-
+  Profiling was previously always available on the main listener, without
+  authentication unless `--web.config.file` was configured. `/debug/pprof/cmdline`
+  discloses the exporter's command line, and the profile endpoints allow CPU
+  burn. Use `--web.enable-pprof` to restore the endpoints; they remain behind
+  `--web.config.file` authentication when configured. Set `GOMAXPROCS`,
+  `--web.max-requests`, or firewall rules as appropriate if you relied on
+  unauthenticated profiling in a trusted network.
