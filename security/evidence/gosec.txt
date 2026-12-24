@@ -1,0 +1,25 @@
+panic: unsupported version: 5
+
+goroutine 283 [running]:
+golang.org/x/tools/go/internal/pkgbits.NewPkgDecoder({0xc000462436, 0x7}, {0xc0005b5000, 0x6f56})
+	/home/das/go/pkg/mod/golang.org/x/tools@v0.1.12/go/internal/pkgbits/decoder.go:83 +0x428
+golang.org/x/tools/go/internal/gcimporter.UImportData(0x867fc0?, 0xc0008121f8?, {0xc0005ae001?, 0x64017f?, 0xc00053c030?}, {0xc000462436, 0x7})
+	/home/das/go/pkg/mod/golang.org/x/tools@v0.1.12/go/internal/gcimporter/ureader_yes.go:61 +0xb0
+golang.org/x/tools/go/gcexportdata.Read({0x867fc0?, 0xc0008121f8?}, 0x0?, 0xc0001dc050?, {0xc000462436, 0x7})
+	/home/das/go/pkg/mod/golang.org/x/tools@v0.1.12/go/gcexportdata/gcexportdata.go:130 +0x2b0
+golang.org/x/tools/go/packages.(*loader).loadFromExportData(0xc0002c6000, 0xc000a7eda0)
+	/home/das/go/pkg/mod/golang.org/x/tools@v0.1.12/go/packages/packages.go:1242 +0x472
+golang.org/x/tools/go/packages.(*loader).loadPackage(0xc0002c6000, 0xc000a7eda0)
+	/home/das/go/pkg/mod/golang.org/x/tools@v0.1.12/go/packages/packages.go:873 +0x3aa
+golang.org/x/tools/go/packages.(*loader).loadRecursive.func1()
+	/home/das/go/pkg/mod/golang.org/x/tools@v0.1.12/go/packages/packages.go:838 +0x1a9
+sync.(*Once).doSlow(0x0?, 0x0?)
+	/usr/local/go/src/sync/once.go:74 +0xc2
+sync.(*Once).Do(...)
+	/usr/local/go/src/sync/once.go:65
+golang.org/x/tools/go/packages.(*loader).loadRecursive(0x0?, 0x0?)
+	/home/das/go/pkg/mod/golang.org/x/tools@v0.1.12/go/packages/packages.go:826 +0x52
+golang.org/x/tools/go/packages.(*loader).loadRecursive.func1.1(0x0?)
+	/home/das/go/pkg/mod/golang.org/x/tools@v0.1.12/go/packages/packages.go:833 +0x2c
+created by golang.org/x/tools/go/packages.(*loader).loadRecursive.func1
+	/home/das/go/pkg/mod/golang.org/x/tools@v0.1.12/go/packages/packages.go:832 +0x8f

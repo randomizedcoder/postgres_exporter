@@ -1,0 +1,4 @@
+go: downloading github.com/smartystreets/goconvey v1.8.1
+go: downloading github.com/prometheus/exporter-toolkit v0.20.0
+go: downloading github.com/smarty/assertions v1.15.0
+go: downloading github.com/jtolds/gls v4.20.0+incompatible

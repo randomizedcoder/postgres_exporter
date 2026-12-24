@@ -1,0 +1,85 @@
+collector/aurora_global_db_instance_status.go:
+    server_id, aws_region
+collector/aurora_global_db_status.go:
+    aws_region
+collector/aurora_instance.go:
+    server_id, version
+collector/aurora_replica_status.go:
+    server_id
+collector/aurora_stat_database.go:
+    datid, datname
+    datid.String, datname.String
+collector/aurora_stat_dml_activity.go:
+    datid, datname, operation
+collector/aurora_stat_get_db_commit_latency.go:
+    datid, datname
+collector/aurora_stat_logical_wal_cache.go:
+    slot_name
+collector/aurora_stat_system_waits.go:
+    aurora_stat_system_waits, aurora_stat_wait_type, aurora_stat_wait_event
+    wait_event_type, wait_event, wait_event_id
+collector/collector.go:
+    collector
+    collector, datname
+    name
+    name, instance.database
+collector/pg_database.go:
+    datname
+collector/pg_database_wraparound.go:
+    datname
+collector/pg_locks.go:
+    datname, mode
+collector/pg_process_idle.go:
+    state, application_name
+collector/pg_replication_slots.go:
+    replicationSlotsNullStringValue(slotName), replicationSlotsNullStringValue(database)
+    slot_name, database
+    slot_name, slot_type
+    slot_name, slot_type, wal_status
+    unknownStringValue(slotName), unknownStringValue(slotType)
+collector/pg_roles.go:
+    rolname
+collector/pg_setting.go:
+    min, ms, kB, MB, GB, TB, s, h, d, B
+    name
+collector/pg_stat_activity.go:
+    datname, state, usename, application_name, backend_type, wait_event_type, wait_event
+    stringValue(datname), stringValue(state), stringValue(usename), stringValue(applicationName), stringValue(backendType), stringValue(waitEventType), stringValue(waitEvent)
+collector/pg_stat_activity_autovacuum.go:
+    datname, schemaname, relname
+collector/pg_stat_database.go:
+    datid, datname
+    datid, datname, numbackends, xact_commit, xact_rollback, blks_read, blks_hit, tup_returned, tup_fetched, tup_inserted, tup_updated, tup_deleted, conflicts, temp_files, temp_bytes, deadlocks, blk_read_time, blk_write_time, stats_reset
+    datid.String, datname.String
+collector/pg_stat_io.go:
+    backend_type, object, context
+    row.backendType.String, row.object.String, row.context.String
+collector/pg_stat_progress_vacuum.go:
+    datname, relname
+    datname, relname, phase
+    datnameLabel, relnameLabel
+    initializing, scanning heap, vacuuming indexes, vacuuming heap, cleaning up indexes, truncating heap, performing final cleanup
+collector/pg_stat_replication.go:
+    application_name, client_addr, state, slot_name, pid
+    nullStringValue(applicationName), nullStringValue(clientAddr), nullStringValue(state), nullStringValue(slotName), nullInt64Value(pid)
+collector/pg_stat_statements.go:
+    queryid, query
+    user, datname, queryid
+collector/pg_stat_user_tables.go:
+    datname, schemaname, relname
+collector/pg_stat_walreceiver.go:
+    upstreamHost.String, slotName.String, status.String
+    upstream_host, slot_name, status
+collector/pg_statio_user_indexes.go:
+    datname
+    datname, schemaname, relname, indexrelname
+    schemaname, relname, indexrelname
+    schemanameLabel, relnameLabel, indexrelnameLabel
+collector/pg_statio_user_tables.go:
+    datname, schemaname, relname
+collector/version.go:
+    version, short_version
+exporter/postgres_exporter.go:
+    filename, hashsum
+cmd/postgres_exporter/probe.go:
+    dsn.GetConnectionString()
