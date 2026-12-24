@@ -1,0 +1,14 @@
+change_type: bug_fix
+component: web
+note: /probe requests are now bounded by the collection timeout, including connection establishment; unreachable targets no longer hold requests for the operating-system TCP timeout.
+issues: [16]
+subtext: |-
+  Two changes: (1) the per-request collection derives its timeout from the
+  HTTP request, so client disconnects and the configured
+  `--collection-timeout` end the scrape; (2) database connections are opened
+  with a lib/pq connector that propagates the context into the dial.
+  Previously, a target that dropped packets held a `/probe` request (and its
+  `--web.max-requests` slot) for roughly two minutes, regardless of
+  `--collection-timeout`; now the dial aborts at the deadline. `/metrics`
+  scrapes benefit from the same dial bound. Setting `connect_timeout` in DSNs
+  remains recommended for a tighter per-attempt bound.
