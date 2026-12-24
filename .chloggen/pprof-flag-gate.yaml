@@ -1,7 +1,7 @@
 change_type: breaking
 component: web
 note: The /debug/pprof endpoints are no longer served by default; enable them with --web.enable-pprof.
-issues: []
+issues: [2]
 subtext: |-
   Profiling was previously always available on the main listener, without
   authentication unless `--web.config.file` was configured. `/debug/pprof/cmdline`
