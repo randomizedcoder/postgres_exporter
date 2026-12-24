@@ -1,0 +1,12 @@
+change_type: enhancement
+component: all
+note: Document connect_timeout for bounding connection establishment, and reserve sslmode=disable for trusted local sockets in examples.
+issues: [8]
+subtext: |-
+  `--collection-timeout` bounds queries, not the connection attempt: without
+  `connect_timeout`, an unreachable target can hold a scrape for the
+  operating-system TCP timeout (~2 minutes). The docs now recommend setting
+  `connect_timeout` in DSNs and in `auth_modules` entries' `options` block,
+  which matters most for multi-target `/probe` deployments where targets are
+  chosen per request. Quickstart examples use `sslmode=prefer` or `require`
+  and point to `verify-full` for servers reached over a network.
