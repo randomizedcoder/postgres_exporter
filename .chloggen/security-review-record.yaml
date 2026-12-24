@@ -1,0 +1,4 @@
+change_type: enhancement
+component: all
+note: Add the full security review record — methodology, findings register, remediation plan with per-item execution status, live-verification transcripts, tool outputs, cardinality analysis, and the fork PR campaign plan.
+issues: [13]

@@ -1,0 +1,5 @@
+ok  	github.com/prometheus-community/postgres_exporter/cmd/postgres_exporter	5.306s
+ok  	github.com/prometheus-community/postgres_exporter/collector	1.570s
+ok  	github.com/prometheus-community/postgres_exporter/config	1.082s
+ok  	github.com/prometheus-community/postgres_exporter/exporter	2.106s
+ok  	github.com/prometheus-community/postgres_exporter/internal/metricutil	1.016s

@@ -1,0 +1,93 @@
+# P3 Live Verification Transcript
+# Date: 2025-12-23 | Environment: disposable, localhost-only
+#   - postgres:17.6 container (127.0.0.1:5432), user "exporter" with pg_monitor,
+#     throwaway test password (redacted below as <test-pass>)
+#   - exporter built from security-analysis branch (go1.27.3, rev 7659d83)
+# All test values below are fake/disposable; no real credentials appear here.
+
+## Setup
+# postgres:17.6 container; exporter binary built from the branch; config file
+# with auth_modules.test = userpass { username: exporter, password: <test-pass>,
+# options: { sslmode: disable } }. Base instance: 127.0.0.1:19187, no
+# --web.config.file. Second instance: 19188 with web.config.file basic auth.
+# Third instance (collision test): 19189.
+
+## (a) /debug/pprof reachability + secret content
+$ curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:19187/debug/pprof/
+200                                      # <-- UNAUTHENTICATED (no web.config.file)
+
+$ curl -s http://.../debug/pprof/        # title "/debug/pprof/", profiles listed:
+allocs, goroutine, heap, profile, ...    # full pprof index exposed
+
+$ curl -s http://.../debug/pprof/heap | go tool pprof -raw   # stack traces only
+0 matches for <test-pass> / DSN creds    # heap profile contains no heap CONTENTS
+
+$ curl -s 'http://.../debug/pprof/goroutine?debug=2'
+0 matches for <test-pass>                # goroutine dump: stack frames only, no secrets
+                                         # (exposes source paths/function names - info)
+
+$ curl -s http://.../debug/pprof/cmdline | tr '\0' '\n'
+/tmp/pgexporter
+--config.file=/tmp/pgsec-exports.yml
+--web.listen-address=127.0.0.1:19187
+--datasource.uri=exporter:<test-pass>@127.0.0.1:5432/postgres?sslmode=disable
+                                         # <-- ARGV ECHOED VERBATIM to unauthenticated
+                                         #     clients: any credential placed in a
+                                         #     flag value is disclosed via this endpoint
+
+## (b) /probe timeout behavior (SRP-SB-001)
+$ curl -s -w "%{http_code} %{time_total}s" \
+    "http://.../probe?target=127.0.0.1:5432/postgres&auth_module=test"
+HTTP 200, 0.101s, 486 pg_ metric lines          # baseline works
+
+$ curl -s -w "%{http_code} %{time_total}s" --max-time 200 \
+    "http://.../probe?target=10.255.255.1:5432/postgres"
+HTTP 200 total_time=135.199879s                  # <-- hangs for FULL OS TCP dial
+                                                 #     timeout (~127s SYN retries),
+                                                 #     NOT bounded by the exporter's
+                                                 #     1m default collection-timeout
+
+## (b.2) /probe slot exhaustion (DoS)
+# 45 parallel black-holed probes launched, then after 5s:
+$ curl -w "%{http_code}" http://.../metrics
+HTTP 200 (1.03s)          # /metrics unaffected (separate handler + limit)
+$ curl -w "%{http_code}" "http://.../probe?target=127.0.0.1:5432/postgres&auth_module=test"
+HTTP 503 (0.0004s)        # <-- legitimate /probe REJECTED: all 40 slots pinned
+                           #     by attacker requests; self-heals after ~135s
+
+## (b.3) /probe error bodies
+$ curl -w "%{http_code}" "http://.../probe?target=...&auth_module=nosuch"
+400 "auth_module nosuch not found"          # no credential/DSN content in body
+$ curl -w "%{http_code}" "http://.../probe?target=<malformed>"
+200, exposition with pg_up 0, pg_exporter_last_scrape_error 1
+                                            # failed scrape still returns 200 +
+                                            # zero-value/error metrics (by design)
+
+## (c) web.config.file basic-auth inheritance (instance :19188)
+# no creds:    /metrics /probe /-/reload /debug/pprof/  -> all HTTP 401
+# bad creds:   /metrics                                 -> HTTP 401
+# good creds:  /metrics /debug/pprof/cmdline /-/reload(POST) /probe -> all HTTP 200
+# => toolkit auth wraps ALL endpoints, incl. /-/reload and /debug.
+
+## (d) telemetry-path collision (instance :19189)
+$ exporter --web.telemetry-path=/probe
+ERROR "route pattern is reserved for the metrics handler: \"/probe\""
+# exporter REFUSES TO START; exporter-toolkit@v0.20.0 bootstrap.go:318-326
+# rejects --web.telemetry-path values colliding with any registered route.
+
+## (e) filter parameter validation
+$ /metrics?collect[]=nosuchcollector                      -> 400
+$ /metrics?collect[]=stat_database                        -> 200
+$ /metrics?exclude[]=stat_database&collect[]=stat_database -> 400
+
+## (f) pg_settings exposure (via working /probe scrape)
+# 270 pg_settings_* metrics; only bool/integer/real vartypes emitted
+# string GUCs (archive_command, ssl_passphrase_command, paths) NOT exposed
+# dotted/dashed GUC names sanitized to underscores (pg_setting.go:124)
+
+## (g) flag-form note (test artifact, not a product bug)
+# --datasource.uri expects "host:port/dbname"; embedding user:pass@host in it
+# produces a non-working DSN (pg_up 0) — creds belong in *-file/env. The argv
+# value is still echoed by /debug/pprof/cmdline regardless (see (a)).
+
+## Teardown: exporters stopped; postgres container removed; temp files deleted.
