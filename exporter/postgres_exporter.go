@@ -303,7 +303,9 @@ func makeDescMap(pgVersion semver.Version, serverLabels prometheus.Labels, metri
 
 						d, err := time.ParseDuration(durationString)
 						if err != nil {
-							logger.Error("Failed converting result to metric", "column", columnName, "in", in, "err", err)
+							// Do not log the raw cell value: it may contain sensitive
+							// literals from user queries.
+							logger.Error("Failed converting result to metric", "column", columnName, "value_type", fmt.Sprintf("%T", in), "err", err)
 							return math.NaN(), false
 						}
 						return float64(d / time.Millisecond), true
