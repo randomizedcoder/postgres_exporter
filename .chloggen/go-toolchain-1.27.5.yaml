@@ -1,7 +1,7 @@
 change_type: bug_fix
 component: build
 note: Build with Go toolchain 1.27.5, fixing stdlib vulnerabilities in released binaries (including a network-reachable HTTP server crash).
-issues: []
+issues: [1]
 subtext: |-
   go1.27.3 and go1.27.4 are affected by five stdlib vulnerabilities (notably
   GO-2026-6859, an HTTP server crash) that are reachable from the exporter's
