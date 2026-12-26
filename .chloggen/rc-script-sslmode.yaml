@@ -1,0 +1,6 @@
+change_type: enhancement
+component: build
+note: "FreeBSD rc script: add `postgres_exporter_pg_sslmode` and default to `sslmode=prefer` instead of a hardcoded `sslmode=disable`"
+issues: []
+subtext: |-
+  Set `postgres_exporter_pg_sslmode="disable"` to keep the previous behavior.
