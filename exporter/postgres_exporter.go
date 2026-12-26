@@ -56,7 +56,8 @@ const (
 	GAUGE ColumnUsage = iota
 	// MAPPEDMETRIC identifies a column as a mapping of text values
 	MAPPEDMETRIC ColumnUsage = iota
-	// DURATION identifies a column as a text duration (and converted to milliseconds)
+	// DURATION identifies a column as a text duration in Go syntax, such as
+	// 250ms or 1h30m (and converted to milliseconds)
 	DURATION ColumnUsage = iota
 	// HISTOGRAM identifies a column as a histogram
 	HISTOGRAM ColumnUsage = iota
@@ -269,16 +270,12 @@ func makeDescMap(pgVersion semver.Version, serverLabels prometheus.Labels, metri
 					vtype: prometheus.GaugeValue,
 					desc:  prometheus.NewDesc(fmt.Sprintf("%s_%s", namespace, columnName), columnMapping.description, variableLabels, serverLabels),
 					conversion: func(in interface{}) (float64, bool) {
-						text, ok := in.(string)
-						if !ok {
-							return math.NaN(), false
+						if text, ok := in.(string); ok {
+							if val, ok := columnMapping.mapping[text]; ok {
+								return val, true
+							}
 						}
-
-						val, ok := columnMapping.mapping[text]
-						if !ok {
-							return math.NaN(), false
-						}
-						return val, true
+						return dbToFloat64(in, logger)
 					},
 				}
 			case DURATION:
@@ -286,27 +283,13 @@ func makeDescMap(pgVersion semver.Version, serverLabels prometheus.Labels, metri
 					vtype: prometheus.GaugeValue,
 					desc:  prometheus.NewDesc(fmt.Sprintf("%s_%s_milliseconds", namespace, columnName), columnMapping.description, variableLabels, serverLabels),
 					conversion: func(in interface{}) (float64, bool) {
-						var durationString string
-						switch t := in.(type) {
-						case []byte:
-							durationString = string(t)
-						case string:
-							durationString = t
-						default:
-							logger.Error("Duration conversion metric was not a string")
-							return math.NaN(), false
+						if text, ok := dbToText(in); ok {
+							if d, err := time.ParseDuration(text); err == nil {
+								return float64(d) / float64(time.Millisecond), true
+							}
 						}
-
-						if durationString == "-1" {
-							return math.NaN(), false
-						}
-
-						d, err := time.ParseDuration(durationString)
-						if err != nil {
-							logger.Error("Failed converting result to metric", "column", columnName, "in", in, "err", err)
-							return math.NaN(), false
-						}
-						return float64(d / time.Millisecond), true
+						// Plain numbers are taken to be milliseconds already.
+						return dbToFloat64(in, logger)
 					},
 				}
 			}
