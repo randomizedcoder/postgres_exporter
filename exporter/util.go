@@ -148,6 +148,19 @@ func dbToUint64(t interface{}, logger *slog.Logger) (uint64, bool) {
 	}
 }
 
+// dbToText returns the value of a textual column, which the driver delivers as
+// string or []byte depending on its type. Other types are !ok.
+func dbToText(t interface{}) (string, bool) {
+	switch v := t.(type) {
+	case []byte:
+		return string(v), true
+	case string:
+		return v, true
+	default:
+		return "", false
+	}
+}
+
 // Convert database.sql to string for Prometheus labels. Null types are mapped to empty strings.
 func dbToString(t interface{}) (string, bool) {
 	switch v := t.(type) {
