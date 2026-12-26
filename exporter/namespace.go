@@ -153,11 +153,16 @@ func queryNamespaceMapping(ctx context.Context, server *Server, namespace string
 						labels...,
 					)
 				} else {
-					conversion := dbToFloat64
-					if server.wrapLargeCounters && metricMapping.vtype == prometheus.CounterValue {
-						conversion = dbToFloat64Counter
+					var value float64
+					var ok bool
+					switch {
+					case server.wrapLargeCounters && metricMapping.vtype == prometheus.CounterValue:
+						value, ok = dbToFloat64Counter(columnData[idx], server.logger)
+					case metricMapping.conversion != nil:
+						value, ok = metricMapping.conversion(columnData[idx])
+					default:
+						value, ok = dbToFloat64(columnData[idx], server.logger)
 					}
-					value, ok := conversion(columnData[idx], server.logger)
 					if !ok {
 						nonfatalErrors = append(nonfatalErrors, errors.New(fmt.Sprintln("Unexpected error parsing column: ", namespace, columnName, columnData[idx])))
 						continue
