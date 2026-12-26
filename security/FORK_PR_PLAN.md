@@ -2,8 +2,9 @@
 
 Branch-per-fix extraction of the `security-analysis` work into independently
 reviewable PRs, **inside the fork only** (`randomizedcoder/postgres_exporter`,
-PR base: the fork's `master`, or `upstream-master` for #19-#25). Nothing has
-been opened against `prometheus-community/postgres_exporter`. This document is the campaign's
+PR base: the fork's `master`, or `upstream-master` for #19-#25). Reviewed fixes
+are then opened against `prometheus-community/postgres_exporter`, once the
+owner approves each one; see "Opened upstream" below. This document is the campaign's
 single source of truth; progress entries are appended as work proceeds.
 
 Companion docs: the findings register lives in
@@ -14,12 +15,25 @@ the fix→commit map in
 ## Current status (2026-12-26)
 
 The maintainer has agreed to public PRs. The fixes are being prepared as
-upstream-ready branches (`upstream/*`), reviewed in the fork first. **Nothing
-has been opened upstream, and nothing will be until the owner says so.**
+upstream-ready branches (`upstream/*`), reviewed in the fork first. **#20, #22 and #24
+are open upstream. Nothing else goes upstream until the owner says so.**
 
-### Wave 1: ready for review in the fork
+### Opened upstream (2026-12-26)
 
-One signed-off commit each. #19-#25 are based on upstream `master` `719cd42`,
+The owner reviewed and approved these three, and has notified the maintainer.
+
+| Fork PR | Upstream PR | State when opened |
+|---|---|---|
+| #20 | 1529 | No conflicts, DCO passes, changelog number set |
+| #22 | 1530 | No conflicts, DCO passes, changelog number set |
+| #24 | 1531 | No conflicts, DCO passes, no changelog entry needed (`[chore]`) |
+
+Upstream CI was waiting for approval (`action_required`), so it had not run.
+
+### Wave 1: all fork PRs
+
+One signed-off commit each, plus a changelog-number commit on #20 and #22.
+#19-#25 are based on upstream `master` `719cd42`,
 which the fork carries as branch `upstream-master`. #18 is based on the fork's
 `master` (`a7e5728`).
 
@@ -36,14 +50,15 @@ which the fork carries as branch `upstream-master`. #18 is based on the fork's
 
 Open points:
 
-- **CI has not run on #18-#25.** GitHub created no workflow runs; cause unknown.
+- **Fork CI has not run on #18-#25.** GitHub created no workflow runs; cause unknown.
   Build, vet, race tests, lint and style passed locally. The integration tests
   have not been run, which matters most for #19.
 - #18 and #21 change the same lines; whichever lands second needs a rebase.
 - #22 conflicts with open upstream PRs 1513 and 1523, and #24 with 1463 and 1490.
-- Before opening upstream: remove fork PR numbers from the descriptions, and
-  set `issues:` in the changelog entries of #18 and #20-#23 to the upstream PR
-  number.
+- #18, #19, #21, #23 and #25 are not open upstream and await the owner's
+  go-ahead. Their descriptions no longer mention the fork or older PRs. After
+  opening #18, #21 or #23, set `issues:` in its changelog entry to the upstream
+  PR number.
 
 ### Later waves: not started
 
@@ -80,7 +95,7 @@ The sections below describe the original December campaign.
 
 **Standing constraint (owner): nothing goes upstream until the owner
 explicitly says so.** Until then, all pushes and PRs are confined to
-`randomizedcoder/postgres_exporter`.
+`randomizedcoder/postgres_exporter`. Approved so far: #20, #22 and #24 only.
 
 ## Ground rules
 
@@ -271,4 +286,8 @@ ship together.
   plus #18 for the `DURATION` bug. Searched upstream issues and PRs: none
   reports a wave 1 bug directly; upstream issue 1023 shows the logging that
   #21 fixes. #1, #3 and #5-#10 closed as replaced. No CI runs were created for
-  #18-#25. Nothing opened upstream.
+  #18-#25. Nothing opened upstream at that point.
+- **2026-12-26 (first upstream PRs)** — Owner reviewed #20, #22 and #24 and
+  approved opening them: upstream PRs 1529, 1530 and 1531. Changelog numbers
+  pushed to the first two. Owner notified the maintainer; upstream CI awaits
+  approval.
