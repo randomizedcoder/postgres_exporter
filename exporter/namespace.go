@@ -103,7 +103,7 @@ func queryNamespaceMapping(ctx context.Context, server *Server, namespace string
 					var keys []float64
 					err = pq.Array(&keys).Scan(columnData[idx])
 					if err != nil {
-						return []prometheus.Metric{}, []error{}, errors.New(fmt.Sprintln("Error retrieving", columnName, "buckets:", namespace, err))
+						return []prometheus.Metric{}, []error{}, errors.New(fmt.Sprintln("Error retrieving", columnName, "buckets:", namespace, "cannot parse array from", fmt.Sprintf("%T", columnData[idx])))
 					}
 
 					var values []int64
@@ -114,7 +114,7 @@ func queryNamespaceMapping(ctx context.Context, server *Server, namespace string
 					}
 					err = pq.Array(&values).Scan(columnData[valuesIdx])
 					if err != nil {
-						return []prometheus.Metric{}, []error{}, errors.New(fmt.Sprintln("Error retrieving", columnName, "bucket values:", namespace, err))
+						return []prometheus.Metric{}, []error{}, errors.New(fmt.Sprintln("Error retrieving", columnName, "bucket values:", namespace, "cannot parse array from", fmt.Sprintf("%T", columnData[valuesIdx])))
 					}
 
 					buckets := make(map[float64]uint64, len(keys))
@@ -132,7 +132,7 @@ func queryNamespaceMapping(ctx context.Context, server *Server, namespace string
 					}
 					sum, ok := dbToFloat64(columnData[idx], server.logger)
 					if !ok {
-						nonfatalErrors = append(nonfatalErrors, errors.New(fmt.Sprintln("Unexpected error parsing column: ", namespace, columnName+"_sum", columnData[idx])))
+						nonfatalErrors = append(nonfatalErrors, errors.New(fmt.Sprintln("Unexpected error parsing column: ", namespace, columnName+"_sum", fmt.Sprintf("%T", columnData[idx]))))
 						continue
 					}
 
@@ -143,7 +143,7 @@ func queryNamespaceMapping(ctx context.Context, server *Server, namespace string
 					}
 					count, ok := dbToUint64(columnData[idx], server.logger)
 					if !ok {
-						nonfatalErrors = append(nonfatalErrors, errors.New(fmt.Sprintln("Unexpected error parsing column: ", namespace, columnName+"_count", columnData[idx])))
+						nonfatalErrors = append(nonfatalErrors, errors.New(fmt.Sprintln("Unexpected error parsing column: ", namespace, columnName+"_count", fmt.Sprintf("%T", columnData[idx]))))
 						continue
 					}
 
@@ -159,7 +159,7 @@ func queryNamespaceMapping(ctx context.Context, server *Server, namespace string
 					}
 					value, ok := conversion(columnData[idx], server.logger)
 					if !ok {
-						nonfatalErrors = append(nonfatalErrors, errors.New(fmt.Sprintln("Unexpected error parsing column: ", namespace, columnName, columnData[idx])))
+						nonfatalErrors = append(nonfatalErrors, errors.New(fmt.Sprintln("Unexpected error parsing column: ", namespace, columnName, fmt.Sprintf("%T", columnData[idx]))))
 						continue
 					}
 					// Generate the metric

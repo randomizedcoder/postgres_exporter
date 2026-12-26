@@ -14,6 +14,7 @@
 package exporter
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"math"
@@ -59,6 +60,17 @@ func stringToColumnUsage(s string) (ColumnUsage, error) {
 	return u, err
 }
 
+// parseErrorReason returns the reason a strconv parse failed without the input,
+// which strconv quotes in its error text. The input is a database value and may
+// be sensitive, so it must not be logged.
+func parseErrorReason(err error) error {
+	var numErr *strconv.NumError
+	if errors.As(err, &numErr) {
+		return numErr.Err
+	}
+	return errors.New("invalid value")
+}
+
 // Convert database.sql types to float64s for Prometheus consumption. Null types are mapped to NaN. string and []byte
 // types are mapped as NaN and !ok
 func dbToFloat64(t interface{}, logger *slog.Logger) (float64, bool) {
@@ -74,14 +86,14 @@ func dbToFloat64(t interface{}, logger *slog.Logger) (float64, bool) {
 		strV := string(v)
 		result, err := strconv.ParseFloat(strV, 64)
 		if err != nil {
-			logger.Info("Could not parse []byte", "err", err)
+			logger.Info("Could not parse []byte", "err", parseErrorReason(err))
 			return math.NaN(), false
 		}
 		return result, true
 	case string:
 		result, err := strconv.ParseFloat(v, 64)
 		if err != nil {
-			logger.Info("Could not parse string", "err", err)
+			logger.Info("Could not parse string", "err", parseErrorReason(err))
 			return math.NaN(), false
 		}
 		return result, true
@@ -125,14 +137,14 @@ func dbToUint64(t interface{}, logger *slog.Logger) (uint64, bool) {
 		strV := string(v)
 		result, err := strconv.ParseUint(strV, 10, 64)
 		if err != nil {
-			logger.Info("Could not parse []byte", "err", err)
+			logger.Info("Could not parse []byte", "err", parseErrorReason(err))
 			return 0, false
 		}
 		return result, true
 	case string:
 		result, err := strconv.ParseUint(v, 10, 64)
 		if err != nil {
-			logger.Info("Could not parse string", "err", err)
+			logger.Info("Could not parse string", "err", parseErrorReason(err))
 			return 0, false
 		}
 		return result, true

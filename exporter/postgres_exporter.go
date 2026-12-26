@@ -303,7 +303,9 @@ func makeDescMap(pgVersion semver.Version, serverLabels prometheus.Labels, metri
 
 						d, err := time.ParseDuration(durationString)
 						if err != nil {
-							logger.Error("Failed converting result to metric", "column", columnName, "in", in, "err", err)
+							// Neither the value nor err, which quotes it, may be logged:
+							// it comes from the database and may be sensitive.
+							logger.Error("Failed converting result to metric: invalid duration", "column", columnName, "type", fmt.Sprintf("%T", in))
 							return math.NaN(), false
 						}
 						return float64(d / time.Millisecond), true

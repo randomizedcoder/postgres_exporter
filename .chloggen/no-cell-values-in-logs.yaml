@@ -1,0 +1,6 @@
+change_type: enhancement
+component: all
+note: "Stop logging database values when a metric from a custom query (`--extend.query-path`) cannot be parsed"
+issues: []
+subtext: |-
+  Log messages now name the column and the Go type of the value instead.
