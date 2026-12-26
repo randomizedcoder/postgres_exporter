@@ -2,14 +2,63 @@
 
 Branch-per-fix extraction of the `security-analysis` work into independently
 reviewable PRs, **inside the fork only** (`randomizedcoder/postgres_exporter`,
-PR base: the fork's `master`). Nothing is opened against
-`prometheus-community/postgres_exporter`. This document is the campaign's
+PR base: the fork's `master`, or `upstream-master` for #19-#25). Nothing has
+been opened against `prometheus-community/postgres_exporter`. This document is the campaign's
 single source of truth; progress entries are appended as work proceeds.
 
 Companion docs: the findings register lives in
 [`SECURITY_REVIEW_IMPLEMENTATION.md`](../SECURITY_REVIEW_IMPLEMENTATION.md),
 the fix→commit map in
 [`SECURITY_REMEDIATION_PLAN.md`](../SECURITY_REMEDIATION_PLAN.md).
+
+## Current status (2026-12-26)
+
+The maintainer has agreed to public PRs. The fixes are being prepared as
+upstream-ready branches (`upstream/*`), reviewed in the fork first. **Nothing
+has been opened upstream, and nothing will be until the owner says so.**
+
+### Wave 1: ready for review in the fork
+
+One signed-off commit each. #19-#25 are based on upstream `master` `719cd42`,
+which the fork carries as branch `upstream-master`. #18 is based on the fork's
+`master` (`a7e5728`).
+
+| PR | Branch | Items | Replaces | Difference from the original |
+|---|---|---|---|---|
+| #18 | `upstream/duration-columns` | new | - | Bug found during this work: text values of `DURATION` columns were never converted |
+| #19 | `upstream/integration-go-1.27` | R2 | #1 | No `go.mod` toolchain pin |
+| #20 | `upstream/reload-max-requests` | R6 | #3 | Docs updated to match |
+| #21 | `upstream/no-cell-values-in-logs` | R8 | #5 | #5 only changed code that never runs; this fixes the places that log values |
+| #22 | `upstream/stat-statements-exclusion-params` | R10 | #7 | New table-driven test |
+| #23 | `upstream/rc-script-sslmode` | R4 | #9 | No `connect_timeout`: its `&` breaks under the `eval` in `rc.subr` |
+| #24 | `upstream/docs-sslmode-connect-timeout` | R1c, R7 | #8, #10 | Combined, wording corrected |
+| #25 | `upstream/label-escaping-test` | R9 | #6 | Optional, test only |
+
+Open points:
+
+- **CI has not run on #18-#25.** GitHub created no workflow runs; cause unknown.
+  Build, vet, race tests, lint and style passed locally. The integration tests
+  have not been run, which matters most for #19.
+- #18 and #21 change the same lines; whichever lands second needs a rebase.
+- #22 conflicts with open upstream PRs 1513 and 1523, and #24 with 1463 and 1490.
+- Before opening upstream: remove fork PR numbers from the descriptions, and
+  set `issues:` in the changelog entries of #18 and #20-#23 to the upstream PR
+  number.
+
+### Later waves: not started
+
+| PR | Items | Before it can go upstream |
+|---|---|---|
+| #2 | R3 | Upstream added pprof on purpose (PR 1212), so expect pushback on a default-off flag |
+| #4 | R5 | Warn on world-readable files only |
+| #16 | R1a, R1b | A server that accepts the connection but never answers still blocks past the timeout. Overlaps upstream issues 1449 and 1455 and PRs 1450, 1456 and 1490; add findings there rather than compete |
+| #17 | docs | Wait for the behaviour it describes; correct the claims about `/-/reload` auth and pass-files for auth modules |
+| #13 | record | Stays in the fork |
+
+#16 is still stacked on the branch of closed PR #8
+(`security/r1c-connect-timeout-sslmode-docs`). **Do not delete that branch.**
+
+The sections below describe the original December campaign.
 
 ## Snapshot (verified 2025-12-23)
 
@@ -29,9 +78,9 @@ the fix→commit map in
 | D2 | PR pacing: all at once vs phased | ✅ **all at once** — every PR open simultaneously; stacked PRs (#11–#13) use their parent branch as PR base, and GitHub auto-retargets them to `master` when the parent merges (2025-12-23) |
 | D3 | Ship operator docs in the fork | ✅ **ship now** — fork `master` becomes fully self-consistent (code + docs + drift fix) (2025-12-23) |
 
-**Standing constraint (owner): nothing goes to upstream.** All pushes and PRs
-are confined to `randomizedcoder/postgres_exporter`; this campaign only
-prepares the fixes inside the fork.
+**Standing constraint (owner): nothing goes upstream until the owner
+explicitly says so.** Until then, all pushes and PRs are confined to
+`randomizedcoder/postgres_exporter`.
 
 ## Ground rules
 
@@ -54,25 +103,25 @@ prepares the fixes inside the fork.
 ## Branches
 
 Status legend: ◻ planned · 🔀 surgery (extracting hunks) · ✅ local gates green
-· ⬆ pushed · 🔁 PR open · ✔ merged.
+· ⬆ pushed · 🔁 PR open · ✔ merged · ✖ closed, replaced.
 
 | # | Branch | Items | Content | Based on | Status | PR |
 |---|---|---|---|---|---|---|
-| 1 | `security/r2-toolchain-1.27.5` | R2 | `go.mod` toolchain, `integration.yml` builder image, `.chloggen/go-toolchain-1.27.5.yaml`, `security/evidence/govulncheck-after.txt` | master | 🔁 open | #1 |
+| 1 | `security/r2-toolchain-1.27.5` | R2 | `go.mod` toolchain, `integration.yml` builder image, `.chloggen/go-toolchain-1.27.5.yaml`, `security/evidence/govulncheck-after.txt` | master | ✖ replaced by #19 | #1 |
 | 2 | `security/r3-pprof-flag-gate` | R3 | `main.go` (pprof hunks), `pprof_test.go`, README flag docs, `.chloggen/pprof-flag-gate.yaml` | master | 🔁 open | #2 |
-| 3 | `security/r6-reload-max-requests` | R6 | `main.go` (reload hunk), `.chloggen/reload-max-requests.yaml` | master | 🔁 open | #3 |
+| 3 | `security/r6-reload-max-requests` | R6 | `main.go` (reload hunk), `.chloggen/reload-max-requests.yaml` | master | ✖ replaced by #20 | #3 |
 | 4 | `security/r5-secret-file-perms-warning` | R5 | `config/config.go`, `config/warn_test.go`, `datasource.go`, `datasource_perms_test.go`, chloggen | master | 🔁 open | #4 |
-| 5 | `security/r8-no-cell-values-in-logs` | R8 | `exporter/postgres_exporter.go` (R8 hunks), chloggen | master | 🔁 open | #5 |
-| 6 | `security/r9-label-injection-test` | R9 | `collector/label_injection_test.go` (new file only) | master | 🔁 open | #6 |
-| 7 | `security/r10-statements-exclusion-parameters` | R10 | `pg_stat_statements.go`, `pg_stat_statements_exclude_test.go`, `pg_stat_statements_test.go`, chloggen | master | 🔁 open | #7 |
-| 8 | `security/r1c-connect-timeout-sslmode-docs` | R1c | `docs/connecting.md` + `docs/secrets.md` (**a3a8d6a state**, pre-R1b wording) + `.chloggen/connect-timeout-sslmode-docs.yaml` (a3a8d6a state) | master | 🔁 open | #8 |
-| 9 | `security/r4-rc-script-sslmode` | R4 | `postgres_exporter.rc`, `.chloggen/rc-script-sslmode.yaml` | master | 🔁 open | #9 |
-| 10 | `security/r7-quickstart-sslmode` | R7 | `README.md` (R7 hunks), `docs/docker.md`, `docs/getting-started.md` | master | 🔁 open | #10 |
+| 5 | `security/r8-no-cell-values-in-logs` | R8 | `exporter/postgres_exporter.go` (R8 hunks), chloggen | master | ✖ replaced by #21 | #5 |
+| 6 | `security/r9-label-injection-test` | R9 | `collector/label_injection_test.go` (new file only) | master | ✖ replaced by #25 | #6 |
+| 7 | `security/r10-statements-exclusion-parameters` | R10 | `pg_stat_statements.go`, `pg_stat_statements_exclude_test.go`, `pg_stat_statements_test.go`, chloggen | master | ✖ replaced by #22 | #7 |
+| 8 | `security/r1c-connect-timeout-sslmode-docs` | R1c | `docs/connecting.md` + `docs/secrets.md` (**a3a8d6a state**, pre-R1b wording) + `.chloggen/connect-timeout-sslmode-docs.yaml` (a3a8d6a state) | master | ✖ replaced by #24 | #8 |
+| 9 | `security/r4-rc-script-sslmode` | R4 | `postgres_exporter.rc`, `.chloggen/rc-script-sslmode.yaml` | master | ✖ replaced by #23 | #9 |
+| 10 | `security/r7-quickstart-sslmode` | R7 | `README.md` (R7 hunks), `docs/docker.md`, `docs/getting-started.md` | master | ✖ replaced by #24 | #10 |
 | 11 | `security/r1-bounded-dials` (renamed from `security/r1-probe-timeout-ctx-dial`) | R1a+R1b | `probe.go`, `filter.go`, `collector/collector.go`, `collector/instance.go`, `exporter/server.go`, `exporter/postgres_exporter.go` (R1a hunks), `scrape_context_test.go`, `.chloggen/probe-request-timeout.yaml`, R1b's revision of `connecting.md` + chloggen wording | stacked on #8 | 🔁 open | #16 |
 | 12 | `security/operator-security-docs` | docs | `docs/security.md`, `docs/README.md`, `docs/configuration.md` drift fix (content of `0627fff` minus `security/README.md`) | stacked on #16 | 🔁 open | #17 |
 | 13 | `security/review-record` | record | `SECURITY_*.md` × 3, evidence transcripts, `security/README.md` + integrity manifest, R-item → PR-number map appended to the remediation plan, this document | stacked on #17 | 🔁 open | #13 |
 
-**Merge order**: #1 first → #2–#10 in any order → #11 → #12 → #13.
+**Merge order**: superseded, see [Current status](#current-status-2026-12-26).
 
 ## Surgery map (files carrying changes from multiple items)
 
@@ -217,3 +266,9 @@ ship together.
   Campaign staged and verified end-to-end in the fork; nothing upstream.
   Ready for owner review and squash merges in the order:
   #1 → #2–#10 (any order) → #16 → #17 → #13.
+- **2026-12-26 (upstream preparation)** — Maintainer agreed to public PRs.
+  Wave 1 rebuilt as `upstream/*` branches and opened in the fork as #19-#25,
+  plus #18 for the `DURATION` bug. Searched upstream issues and PRs: none
+  reports a wave 1 bug directly; upstream issue 1023 shows the logging that
+  #21 fixes. #1, #3 and #5-#10 closed as replaced. No CI runs were created for
+  #18-#25. Nothing opened upstream.
